@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Alunos{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Alunos", url_for('alunos.novo'), "Novo aluno") }}
+
+<form class="filtros" method="get">
+  <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome">
+  <select name="status">
+    <option value="ativos" {% if status == 'ativos' %}selected{% endif %}>Ativos</option>
+    <option value="inativos" {% if status == 'inativos' %}selected{% endif %}>Inativos</option>
+    <option value="todos" {% if status == 'todos' %}selected{% endif %}>Todos</option>
+  </select>
+  <button class="botao secundario">Filtrar</button>
+</form>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Nome</th><th>Professor</th><th>Turma</th><th class="num">Mensalidade</th><th class="num">Vencimento</th><th>Mensalidades</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for a in alunos %}
+    <tr>
+      <td><a href="{{ url_for('alunos.ficha', id=a.id) }}">{{ a.nome }}</a></td>
+      <td>{{ a.professor.nome if a.professor else '-' }}</td>
+      <td>{{ a.turma or '-' }}</td>
+      <td class="num">{{ a.mensalidade|moeda }}</td>
+      <td class="num">{{ ('dia ' ~ a.dia_vencimento) if a.dia_vencimento else '-' }}</td>
+      <td>
+        {% set atrasadas = a.mensalidades_atrasadas %}
+        <a href="{{ url_for('mensalidades.listar', aluno_id=a.id) }}">
+          {% if atrasadas %}<span class="etiqueta vermelha">{{ atrasadas }} atrasada(s)</span>{% else %}Ver{% endif %}
+        </a>
+      </td>
+      <td>{{ m.status(a.ativo) }}</td>
+      <td class="acoes">
+        <a href="{{ url_for('alunos.editar', id=a.id) }}">Editar</a>
+        {{ m.excluir(url_for('alunos.excluir', id=a.id), 'Excluir o aluno ' ~ a.nome ~ '?') }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="vazio">Nenhum aluno encontrado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

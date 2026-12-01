@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Consumos dos alunos{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Consumos dos alunos", url_for('consumos.novo', aluno_id=aluno_id), "Lançar consumo") }}
+
+<form class="filtros" method="get">
+  <label>Aluno
+    <select name="aluno_id">
+      <option value="">Todos</option>
+      {% for a in alunos %}<option value="{{ a.id }}" {% if a.id == aluno_id %}selected{% endif %}>{{ a.nome }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Mês<input type="month" name="mes" value="{{ mes }}"></label>
+  <label>Situação
+    <select name="status">
+      <option value="">Todas</option>
+      {% for s in ['A receber', 'Pago'] %}<option {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="botao secundario">Filtrar</button>
+</form>
+
+<section class="grade">
+  <div class="indicador"><span>A receber</span><strong>{{ a_receber|moeda }}</strong></div>
+  <div class="indicador"><span>Recebido</span><strong>{{ recebido|moeda }}</strong></div>
+</section>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Data</th><th>Aluno</th><th>Item</th><th class="num">Qtd.</th><th class="num">Total</th><th>Situação</th><th></th></tr></thead>
+  <tbody>
+  {% for c in consumos %}
+    <tr>
+      <td>{{ c.data|data_br }}</td>
+      <td><a href="{{ url_for('alunos.ficha', id=c.aluno_id) }}">{{ c.aluno.nome }}</a></td>
+      <td>{{ c.descricao }}{% if c.baixou_estoque %} <span class="etiqueta" title="Saiu do estoque">estoque</span>{% endif %}</td>
+      <td class="num">{{ c.quantidade|numero(3) }} {{ c.unidade }}</td>
+      <td class="num">{{ c.total|moeda }}</td>
+      <td>
+        {% if c.pago %}<span class="etiqueta verde">Pago {{ c.data_pagamento|data_br }}</span>
+        {% else %}<span class="etiqueta amarela">A receber</span>{% endif %}
+      </td>
+      <td class="acoes">
+        {% if c.pago %}
+          <form method="post" action="{{ url_for('consumos.estornar', id=c.id) }}" class="inline">
+            {{ csrf_campo() }}<button type="submit" class="link">Estornar</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('consumos.receber', id=c.id) }}" class="inline">
+            {{ csrf_campo() }}
+            <select name="forma_pagamento" style="padding:4px;border:1px solid var(--borda);border-radius:6px">
+              {% for f in formas %}<option>{{ f }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="botao pequeno">Receber</button>
+          </form>
+          <a href="{{ url_for('consumos.editar', id=c.id) }}">Editar</a>
+          {{ m.excluir(url_for('consumos.excluir', id=c.id), 'Excluir este consumo?') }}
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="vazio">Nenhum consumo encontrado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

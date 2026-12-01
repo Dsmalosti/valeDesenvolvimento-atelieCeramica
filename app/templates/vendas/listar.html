@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Vendas{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>Vendas</h1>
+  <div class="acoes">
+    <a href="{{ url_for('vendas.relatorio', inicio=inicio, fim=fim) }}" class="botao secundario">Relatório</a>
+    <a href="{{ url_for('vendas.nova') }}" class="botao">+ Nova venda</a>
+  </div>
+</header>
+
+<form class="filtros" method="get">
+  <label>De<input type="date" name="inicio" value="{{ inicio }}"></label>
+  <label>Até<input type="date" name="fim" value="{{ fim }}"></label>
+  <label>Status
+    <select name="status">
+      <option value="">Todos</option>
+      {% for s in status_lista %}<option {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="botao secundario">Filtrar</button>
+</form>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>#</th><th>Data</th><th>Cliente</th><th>Itens</th><th>Pagamento</th><th>Status</th><th class="num">Total</th><th></th></tr></thead>
+  <tbody>
+  {% for v in vendas %}
+    <tr>
+      <td><a href="{{ url_for('vendas.detalhe', id=v.id) }}">{{ v.id }}</a></td>
+      <td>{{ v.data|data_br }}</td>
+      <td>{{ v.cliente.nome if v.cliente else 'Consumidor' }}</td>
+      <td>{{ v.itens|map(attribute='quantidade')|sum }}</td>
+      <td>{{ v.forma_pagamento or '-' }}</td>
+      <td>
+        {% set cor = {'Paga': 'verde', 'Pendente': 'amarela', 'Cancelada': 'cinza'}.get(v.status, '') %}
+        <span class="etiqueta {{ cor }}">{{ v.status }}</span>
+      </td>
+      <td class="num">{{ v.total|moeda }}</td>
+      <td class="acoes">
+        <a href="{{ url_for('vendas.editar', id=v.id) }}">Editar</a>
+        {{ m.excluir(url_for('vendas.excluir', id=v.id), 'Excluir a venda #' ~ v.id ~ '? O estoque dos produtos será devolvido.') }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="vazio">Nenhuma venda no período.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

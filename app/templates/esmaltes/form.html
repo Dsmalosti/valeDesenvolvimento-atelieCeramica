@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if esmalte.id else 'Nova' }} receita{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho(('Editar receita' if esmalte.id else 'Nova receita de esmalte')) }}
+<div class="cartao">
+  <form method="post" class="formulario">
+    {{ m.campo('nome', 'Nome', esmalte.nome, obrigatorio=true) }}
+    {{ m.campo('cor', 'Cor', esmalte.cor) }}
+    {{ m.campo('cone', 'Cone', esmalte.cone, dica='Ex.: 06, 6, 10') }}
+    {{ m.campo('temperatura', 'Temperatura (°C)', esmalte.temperatura, tipo='number', passo='1') }}
+    {{ m.selecao('atmosfera', 'Atmosfera', atmosferas, esmalte.atmosfera, vazio='-') }}
+    {{ m.selecao('acabamento', 'Acabamento', ['Brilhante', 'Acetinado', 'Mate'], esmalte.acabamento, vazio='-') }}
+
+    <h3 class="secao-titulo">Ingredientes</h3>
+    <div class="campo largo">
+      <table class="itens" id="tabela-ingredientes">
+        <thead><tr><th>Ingrediente</th><th style="width:140px">%</th><th style="width:200px">Tipo</th><th style="width:40px"></th></tr></thead>
+        <tbody>
+        {% set linhas = esmalte.ingredientes|list %}
+        {% for i in linhas + [none, none, none] %}
+          <tr>
+            <td><input name="ingrediente_nome" value="{{ i.nome if i else '' }}" placeholder="Ex.: Feldspato potássico"></td>
+            <td><input name="ingrediente_percentual" type="number" step="0.01" min="0" value="{{ i.percentual if i else '' }}"></td>
+            <td>
+              <select name="ingrediente_tipo">
+                <option value="base">Base (soma 100%)</option>
+                <option value="adicional" {% if i and i.adicional %}selected{% endif %}>Adicional (corante/óxido)</option>
+              </select>
+            </td>
+            <td><button type="button" class="link perigo" onclick="this.closest('tr').remove()" title="Remover">✕</button></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p><button type="button" class="botao secundario pequeno" id="add-ingrediente">+ Adicionar linha</button></p>
+    </div>
+
+    {{ m.area('observacoes', 'Observações / modo de aplicação', esmalte.observacoes) }}
+    {{ m.botoes(url_for('esmaltes.listar')) }}
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('add-ingrediente').addEventListener('click', function () {
+    const corpo = document.querySelector('#tabela-ingredientes tbody');
+    const modelo = corpo.querySelector('tr');
+    const nova = modelo.cloneNode(true);
+    nova.querySelectorAll('input').forEach(el => el.value = '');
+    nova.querySelector('select').value = 'base';
+    corpo.appendChild(nova);
+  });
+</script>
+{% endblock %}

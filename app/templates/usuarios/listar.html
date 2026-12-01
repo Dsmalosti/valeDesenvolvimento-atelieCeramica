@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Usuários{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Usuários do sistema", url_for('usuarios.novo'), "Novo usuário") }}
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Último acesso</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for u in usuarios %}
+    <tr>
+      <td>{{ u.nome }}{% if u.id == current_user.id %} <span class="etiqueta">você</span>{% endif %}</td>
+      <td>{{ u.email }}</td>
+      <td>{{ u.perfil_nome }}</td>
+      <td>{{ u.ultimo_acesso.strftime('%d/%m/%Y %H:%M') if u.ultimo_acesso else 'nunca entrou' }}</td>
+      <td>{{ m.status(u.ativo) }}</td>
+      <td class="acoes">
+        <a href="{{ url_for('usuarios.editar', id=u.id) }}">Editar</a>
+        {% if u.id != current_user.id %}
+          {{ m.excluir(url_for('usuarios.excluir', id=u.id), 'Excluir o usuário ' ~ u.nome ~ '?') }}
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p style="color:var(--suave);font-size:13px">
+  <strong>Administrador</strong>: acessa tudo, inclusive esta tela de usuários.
+  <strong>Equipe</strong>: acessa vendas, cadastros, produção e escola.
+</p>
+{% endblock %}

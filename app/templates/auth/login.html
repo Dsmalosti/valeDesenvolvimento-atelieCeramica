@@ -1,0 +1,37 @@
+{% extends "base_auth.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<form method="post" class="cartao">
+  {{ csrf_campo() }}
+  <label class="campo">
+    <span>E-mail</span>
+    <input type="email" name="email" value="{{ email }}" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false">
+  </label>
+  <label class="campo auth__senha">
+    <span>Senha</span>
+    <input type="password" name="senha" id="senha" required autocomplete="current-password">
+    <button type="button" class="auth__olho" id="ver-senha" aria-label="Mostrar senha" aria-pressed="false">
+      <svg class="icone" aria-hidden="true"><use href="{{ url_for('static', filename='img/icones.svg') }}#i-eye"/></svg>
+    </button>
+  </label>
+  <label class="campo check">
+    <input type="checkbox" name="lembrar">
+    <span>Manter conectado</span>
+  </label>
+  <button type="submit" class="botao largo">Entrar</button>
+</form>
+<p class="auth__foot">{{ nome_sistema }} · da Vale Tec · 2026</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // mostrar/ocultar a senha
+  document.getElementById('ver-senha').addEventListener('click', function () {
+    var campo = document.getElementById('senha');
+    var mostrar = campo.type === 'password';
+    campo.type = mostrar ? 'text' : 'password';
+    this.setAttribute('aria-pressed', mostrar);
+    this.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+  });
+</script>
+{% endblock %}

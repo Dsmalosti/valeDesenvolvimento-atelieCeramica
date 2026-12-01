@@ -1,0 +1,40 @@
+{# Barras empilhadas de receita por mês. Espera: grafico (services.financeiro.grafico) e fontes. #}
+{% set cores = {'vendas': 'var(--serie-1)', 'mensalidades': 'var(--serie-2)', 'consumos': 'var(--serie-3)', 'queimas': 'var(--serie-4)'} %}
+{% if grafico.vazio %}
+  <p class="vazio" style="margin:0">Ainda não há receitas recebidas no período.</p>
+{% else %}
+  {% set n = grafico.barras|length %}
+  {% set esq, larg_util = 64, 640 %}
+  {% set passo_x = larg_util / n %}
+  {% set larg_barra = [passo_x * 0.55, 36]|min %}
+  <div class="grafico" data-grafico>
+    <ul class="legenda">
+      {% for chave, nome in fontes %}<li><span class="amostra" style="background:{{ cores[chave] }}"></span>{{ nome }}</li>{% endfor %}
+    </ul>
+    <svg viewBox="0 0 {{ esq + larg_util + 8 }} {{ grafico.altura + 28 }}" role="img"
+         aria-label="Receita recebida por mês, por origem. Os valores estão na tabela.">
+      {% for linha in grafico.escala %}
+        <line x1="{{ esq }}" x2="{{ esq + larg_util }}" y1="{{ linha.y }}" y2="{{ linha.y }}" class="grade-linha {{ 'base' if loop.first }}"/>
+        <text x="{{ esq - 8 }}" y="{{ linha.y + 4 }}" text-anchor="end" class="eixo">{{ linha.valor|moeda|replace(',00', '') }}</text>
+      {% endfor %}
+      {% for barra in grafico.barras %}
+        {% set x = esq + passo_x * loop.index0 + (passo_x - larg_barra) / 2 %}
+        <g class="barra" data-rotulo="{{ barra.rotulo }}" data-total="{{ barra.total|moeda }}"
+           data-detalhe="{% for s in barra.segmentos %}{{ s.nome }}: {{ s.valor|moeda }}{{ '|' if not loop.last }}{% endfor %}">
+          {# área de toque maior que a barra #}
+          <rect x="{{ esq + passo_x * loop.index0 }}" y="0" width="{{ passo_x }}" height="{{ grafico.altura }}" class="alvo"/>
+          {% for s in barra.segmentos %}
+            {% if s.topo and s.h_desenho > 4 %}
+              {% set r = 4 %}
+              <path fill="{{ cores[s.chave] }}" d="M{{ x }},{{ s.y_desenho + s.h_desenho }} V{{ s.y_desenho + r }} Q{{ x }},{{ s.y_desenho }} {{ x + r }},{{ s.y_desenho }} H{{ x + larg_barra - r }} Q{{ x + larg_barra }},{{ s.y_desenho }} {{ x + larg_barra }},{{ s.y_desenho + r }} V{{ s.y_desenho + s.h_desenho }} Z"/>
+            {% else %}
+              <rect x="{{ x }}" y="{{ s.y_desenho }}" width="{{ larg_barra }}" height="{{ s.h_desenho }}" fill="{{ cores[s.chave] }}"/>
+            {% endif %}
+          {% endfor %}
+          <text x="{{ x + larg_barra / 2 }}" y="{{ grafico.altura + 18 }}" text-anchor="middle" class="eixo">{{ barra.rotulo }}</text>
+        </g>
+      {% endfor %}
+    </svg>
+    <div class="dica-grafico" hidden></div>
+  </div>
+{% endif %}

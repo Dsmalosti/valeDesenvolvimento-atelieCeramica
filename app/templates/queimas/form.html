@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if queima.id else 'Nova' }} queima de terceiros{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho('Editar queima de terceiros' if queima.id else 'Nova queima de terceiros') }}
+<div class="cartao">
+  <form method="post" class="formulario" id="form-queima">
+    <h3 class="secao-titulo">Peças</h3>
+    <label class="campo">
+      <span>Dono das peças *</span>
+      <select name="dono" required>
+        <option value="">Selecione</option>
+        <optgroup label="Clientes">
+          {% for c in clientes %}<option value="cliente:{{ c.id }}" {% if dono == 'cliente:' ~ c.id %}selected{% endif %}>{{ c.nome }}</option>{% endfor %}
+        </optgroup>
+        <optgroup label="Alunos">
+          {% for a in alunos %}<option value="aluno:{{ a.id }}" {% if dono == 'aluno:' ~ a.id %}selected{% endif %}>{{ a.nome }}</option>{% endfor %}
+        </optgroup>
+      </select>
+      <small>Não está na lista? Cadastre em <a href="{{ url_for('clientes.novo') }}">Clientes</a>.</small>
+    </label>
+    {{ m.campo('data_entrada', 'Data de entrada', queima.data_entrada, tipo='date', obrigatorio=true) }}
+    {{ m.selecao('tipo_queima', 'Tipo de queima', tipos, queima.tipo_queima) }}
+    {{ m.campo('quantidade_pecas', 'Quantidade de peças', queima.quantidade_pecas, tipo='number', passo='1') }}
+    {{ m.campo('descricao', 'Descrição', queima.descricao, dica='Ex.: 4 canecas e 2 pratos esmaltados') }}
+
+    <h3 class="secao-titulo">Cobrança</h3>
+    {{ m.selecao('cobranca', 'Cobrar', cobrancas, queima.cobranca) }}
+    <div class="so-kg">{{ m.campo('peso_kg', 'Peso das peças (kg)', queima.peso_kg, tipo='number', passo='0.001') }}</div>
+    <div class="so-m3">{{ m.campo('volume_m3', 'Volume ocupado (m³)', queima.volume_m3, tipo='number', passo='0.0001', dica='Ex.: 30×30×20 cm = 0,018 m³') }}</div>
+    <div class="so-unit">{{ m.campo('preco_unitario', 'Preço (R$ por kg / m³)', queima.preco_unitario, tipo='number', passo='0.01') }}</div>
+    <div class="so-fixo">{{ m.campo('valor_fixo', 'Valor fixo (R$)', queima.valor_fixo, tipo='number', passo='0.01') }}</div>
+
+    <div class="campo largo referencia" id="referencia"></div>
+    <div class="campo"><span>Valor a cobrar</span><strong id="total" style="font-size:22px">R$ 0,00</strong></div>
+
+    <h3 class="secao-titulo">Andamento</h3>
+    <label class="campo">
+      <span>Fornada</span>
+      <select name="fornada_id">
+        <option value="">Ainda não definida</option>
+        {% for f in fornadas %}
+          <option value="{{ f.id }}" {% if f.id == queima.fornada_id %}selected{% endif %}>
+            {{ f.data|data_br }} · {{ f.forno.nome }} · {{ f.tipo_queima }} ({{ f.status }})
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    {{ m.selecao('status', 'Status', status_lista, queima.status) }}
+    {{ m.campo('data_entrega', 'Data de entrega', queima.data_entrega, tipo='date') }}
+    {{ m.area('observacoes', 'Observações', queima.observacoes) }}
+    {{ m.botoes(url_for('queimas.listar')) }}
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // custo médio das fornadas (por tipo de queima) e último preço usado: ajudam a definir o preço
+  const referencias = {
+    {% for tipo, r in referencias.items() %}
+      {{ tipo|tojson }}: { kg: {{ (r.por_kg|float) if r.por_kg is not none else 'null' }},
+                            m3: {{ (r.por_m3|float) if r.por_m3 is not none else 'null' }},
+                            fornadas: {{ r.fornadas }}, mesmoTipo: {{ 'true' if r.mesmo_tipo else 'false' }} },
+    {% endfor %}
+  };
+  const precos = {{ precos|tojson }};
+
+  const f = document.getElementById('form-queima');
+  const campo = n => f.querySelector(`[name=${n}]`);
+  const num = n => parseFloat(campo(n).value) || 0;
+  const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  function atualizar(trocouTipoOuCobranca) {
+    const cobranca = campo('cobranca').value;
+    const tipo = campo('tipo_queima').value;
+    f.querySelectorAll('.so-kg').forEach(e => e.style.display = cobranca === 'kg' ? '' : 'none');
+    f.querySelectorAll('.so-m3').forEach(e => e.style.display = cobranca === 'm3' ? '' : 'none');
+    f.querySelectorAll('.so-unit').forEach(e => e.style.display = cobranca === 'fixo' ? 'none' : '');
+    f.querySelectorAll('.so-fixo').forEach(e => e.style.display = cobranca === 'fixo' ? '' : 'none');
+    campo('preco_unitario').previousElementSibling.textContent = cobranca === 'm3' ? 'Preço por m³ (R$)' : 'Preço por kg (R$)';
+
+    const sugestao = precos[`${tipo}|${cobranca}`];
+    if (trocouTipoOuCobranca && sugestao && !campo('preco_unitario').value) campo('preco_unitario').value = sugestao;
+
+    let total = 0, custo = null;
+    const ref = referencias[tipo] || {};
+    if (cobranca === 'kg') { total = num('peso_kg') * num('preco_unitario'); custo = ref.kg != null ? ref.kg * num('peso_kg') : null; }
+    else if (cobranca === 'm3') { total = num('volume_m3') * num('preco_unitario'); custo = ref.m3 != null ? ref.m3 * num('volume_m3') : null; }
+    else { total = num('valor_fixo'); custo = ref.kg != null && num('peso_kg') ? ref.kg * num('peso_kg') : null; }
+    document.getElementById('total').textContent = brl(total);
+
+    const box = document.getElementById('referencia');
+    if (!ref.fornadas) { box.innerHTML = '<small>Sem fornadas concluídas com custo ainda: registre as fornadas para ver o custo real de referência.</small>'; return; }
+    const origem = ref.mesmoTipo ? `das últimas ${ref.fornadas} fornada(s) de ${tipo}` : `das últimas ${ref.fornadas} fornada(s) (nenhuma de ${tipo})`;
+    let txt = `Custo médio ${origem}: <strong>${ref.kg != null ? brl(ref.kg) + '/kg' : '—/kg'}</strong> · <strong>${ref.m3 != null ? brl(ref.m3) + '/m³' : '—/m³'}</strong>.`;
+    if (custo != null && total > 0) {
+      const margem = (total - custo) / total * 100;
+      txt += ` Custo estimado destas peças: ${brl(custo)} → margem de <strong style="color:${margem < 0 ? 'var(--vermelho)' : 'var(--verde)'}">${margem.toFixed(0)}%</strong>.`;
+    }
+    box.innerHTML = `<small>${txt}</small>`;
+  }
+
+  ['cobranca', 'tipo_queima'].forEach(n => campo(n).addEventListener('change', () => atualizar(true)));
+  f.addEventListener('input', () => atualizar(false));
+  atualizar(true);
+</script>
+{% endblock %}

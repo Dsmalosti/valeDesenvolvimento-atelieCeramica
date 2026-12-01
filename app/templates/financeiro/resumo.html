@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block titulo %}Financeiro{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>Financeiro</h1>
+  <form method="get" class="filtros" style="margin:0">
+    <label>Período
+      <select name="meses" onchange="this.form.submit()">
+        {% for p in periodos %}<option value="{{ p }}" {% if p == meses %}selected{% endif %}>Últimos {{ p }} meses</option>{% endfor %}
+      </select>
+    </label>
+  </form>
+</header>
+
+<section class="grade">
+  <div class="indicador"><span>Recebido no período</span><strong>{{ totais.total|moeda }}</strong>
+    <small>média de {{ totais.media_mensal|moeda }} por mês com receita</small></div>
+  <div class="indicador"><span>Despesas pagas</span><strong>{{ totais.despesas|moeda }}</strong>
+    <small><a href="{{ url_for('despesas.listar') }}">ver despesas</a></small></div>
+  <div class="indicador"><span>Resultado</span>
+    <strong style="color:{{ 'var(--vermelho)' if totais.resultado < 0 else 'inherit' }}">{{ totais.resultado|moeda }}</strong>
+    <small>{{ ('margem de ' ~ totais.margem|numero(0) ~ '%') if totais.margem is not none else 'sem receita no período' }}</small></div>
+  <div class="indicador"><span>A receber / a pagar</span>
+    <strong>{{ receber.total|moeda }}</strong>
+    <small>a pagar: {{ pagar.total|moeda }}{% if pagar.atrasado %} ({{ pagar.atrasado|moeda }} atrasado){% endif %}</small></div>
+</section>
+
+<div class="cartao">
+  <h2>Receita recebida por mês</h2>
+  {% include "_grafico_receitas.html" %}
+</div>
+
+<div class="grade-2">
+  <div class="cartao">
+    <h2>De onde veio</h2>
+    <table>
+      <tbody>
+      {% for chave, nome in fontes %}
+        <tr>
+          <td>{{ nome }}</td>
+          <td class="num">{{ totais[chave]|moeda }}</td>
+          <td class="num" style="color:var(--suave)">{{ ((totais[chave] / totais.total * 100)|numero(0) ~ '%') if totais.total else '-' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr><th>Total</th><th class="num">{{ totais.total|moeda }}</th><th></th></tr></tfoot>
+    </table>
+  </div>
+
+  <div class="cartao">
+    <h2>Para onde foi</h2>
+    <table>
+      <tbody>
+      {% for categoria, valor in por_categoria %}
+        <tr>
+          <td><a href="{{ url_for('despesas.listar', categoria=categoria) }}">{{ categoria }}</a></td>
+          <td class="num">{{ valor|moeda }}</td>
+          <td class="num" style="color:var(--suave)">{{ ((valor / totais.despesas * 100)|numero(0) ~ '%') if totais.despesas else '-' }}</td>
+        </tr>
+      {% else %}
+        <tr><td class="vazio">Nenhuma despesa paga no período. <a href="{{ url_for('despesas.nova') }}">Lançar despesa</a></td></tr>
+      {% endfor %}
+      </tbody>
+      {% if por_categoria %}<tfoot><tr><th>Total</th><th class="num">{{ totais.despesas|moeda }}</th><th></th></tr></tfoot>{% endif %}
+    </table>
+  </div>
+
+  <div class="cartao">
+    <h2>A receber</h2>
+    <table>
+      <tbody>
+        <tr><td><a href="{{ url_for('vendas.listar', status='Pendente', inicio='2000-01-01') }}">Vendas pendentes</a></td><td class="num">{{ receber.vendas|moeda }}</td></tr>
+        <tr><td><a href="{{ url_for('mensalidades.listar') }}">Mensalidades em aberto</a> <small style="color:var(--suave)">todos os meses</small></td><td class="num">{{ receber.mensalidades|moeda }}</td></tr>
+        <tr><td><a href="{{ url_for('consumos.listar', status='A receber') }}">Consumos de alunos</a></td><td class="num">{{ receber.consumos|moeda }}</td></tr>
+        <tr><td><a href="{{ url_for('queimas.listar', pagamento='a_receber') }}">Queimas de terceiros</a></td><td class="num">{{ receber.queimas|moeda }}</td></tr>
+      </tbody>
+      <tfoot><tr><th>Total</th><th class="num">{{ receber.total|moeda }}</th></tr></tfoot>
+    </table>
+  </div>
+
+  <div class="cartao">
+    <h2>Próximas contas a pagar</h2>
+    <table>
+      <tbody>
+      {% for d in pagar.proximas %}
+        <tr class="{{ 'alerta-linha' if d.atrasada }}">
+          <td>{{ d.vencimento|data_br }}</td>
+          <td>{{ d.descricao }}</td>
+          <td class="num">{{ d.valor|moeda }}</td>
+          <td>{% if d.atrasada %}<span class="etiqueta vermelha">atrasada</span>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td class="vazio">Nenhuma conta em aberto.</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr><th colspan="2"><a href="{{ url_for('despesas.listar', status='A pagar') }}">Total a pagar</a></th><th class="num">{{ pagar.total|moeda }}</th><th></th></tr></tfoot>
+    </table>
+  </div>
+</div>
+
+<div class="cartao">
+  <h2>Mês a mês</h2>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr>
+      <th>Mês</th>
+      {% for chave, nome in fontes %}<th class="num">{{ nome }}</th>{% endfor %}
+      <th class="num destaque">Recebido</th>
+      <th class="num">Despesas</th>
+      <th class="num destaque">Resultado</th>
+      <th class="num">Custo fornadas*</th>
+    </tr></thead>
+    <tbody>
+    {% for l in linhas|reverse %}
+      <tr>
+        <td>{{ l.rotulo }}</td>
+        {% for chave, nome in fontes %}<td class="num">{{ l[chave]|moeda if l[chave] else '-' }}</td>{% endfor %}
+        <td class="num destaque">{{ l.total|moeda }}</td>
+        <td class="num">{{ l.despesas|moeda if l.despesas else '-' }}</td>
+        <td class="num destaque" style="{{ 'color:var(--vermelho)' if l.resultado < 0 }}">{{ l.resultado|moeda }}</td>
+        <td class="num" style="color:var(--suave)">{{ l.custo_fornadas|moeda if l.custo_fornadas else '-' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p style="color:var(--suave);font-size:13px;margin:12px 0 0">
+    Regime de caixa: cada valor entra no mês em que foi recebido ou pago. Vendas contam quando estão com status <em>Paga</em>.
+    * O custo das fornadas é só informativo e não é descontado do resultado: a energia já entra pela conta de luz lançada em Despesas.
+  </p>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/grafico.js') }}"></script>{% endblock %}

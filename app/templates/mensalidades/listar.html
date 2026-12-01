@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Mensalidades{% endblock %}
+{% block conteudo %}
+{% set voltar = 'aluno' if aluno else 'mes' %}
+<header class="topo">
+  <h1>{% if aluno %}Mensalidades de {{ aluno.nome }}{% else %}Mensalidades de {{ competencia.strftime('%m/%Y') }}{% endif %}</h1>
+  <div class="acoes">
+    {% if aluno %}
+      <a href="{{ url_for('mensalidades.listar') }}" class="botao secundario">Ver por mês</a>
+      <a href="{{ url_for('mensalidades.nova', aluno_id=aluno.id, voltar='aluno') }}" class="botao">+ Lançar mensalidade</a>
+    {% else %}
+      <a href="{{ url_for('mensalidades.nova', mes=competencia.strftime('%Y-%m')) }}" class="botao secundario">+ Lançamento avulso</a>
+      <form method="post" action="{{ url_for('mensalidades.gerar') }}" class="inline"
+            onsubmit="return confirm('Gerar as mensalidades de {{ competencia.strftime('%m/%Y') }} para todos os alunos ativos?')">
+        {{ csrf_campo() }}
+        <input type="hidden" name="mes" value="{{ competencia.strftime('%Y-%m') }}">
+        <button type="submit" class="botao">Gerar mensalidades do mês</button>
+      </form>
+    {% endif %}
+  </div>
+</header>
+
+<form class="filtros" method="get">
+  {% if aluno %}
+    <input type="hidden" name="aluno_id" value="{{ aluno.id }}">
+  {% else %}
+    <label>Mês<input type="month" name="mes" value="{{ competencia.strftime('%Y-%m') }}"></label>
+  {% endif %}
+  <label>Situação
+    <select name="status">
+      <option value="">Todas</option>
+      {% for s in status_lista %}<option {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="botao secundario">Filtrar</button>
+</form>
+
+<section class="grade">
+  <div class="indicador"><span>Previsto</span><strong>{{ totais.previsto|moeda }}</strong><small>{{ totais.qtd_total }} mensalidade(s)</small></div>
+  <div class="indicador"><span>Recebido</span><strong>{{ totais.recebido|moeda }}</strong><small>{{ totais.qtd_pagas }} paga(s)</small></div>
+  <div class="indicador"><span>Em aberto</span><strong>{{ totais.em_aberto|moeda }}</strong></div>
+  <div class="indicador"><span>Em atraso</span><strong>{{ totais.atrasado|moeda }}</strong><small>{{ totais.qtd_atrasadas }} atrasada(s)</small></div>
+</section>
+
+<div class="tabela">
+<table>
+  <thead><tr>
+    <th>{{ 'Mês' if aluno else 'Aluno' }}</th><th class="num">Valor</th><th>Vencimento</th><th>Situação</th><th>Pagamento</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for mens in mensalidades %}
+    <tr class="{{ 'alerta-linha' if mens.atrasada }}">
+      <td>
+        {% if aluno %}{{ mens.competencia.strftime('%m/%Y') }}
+        {% else %}<a href="{{ url_for('mensalidades.listar', aluno_id=mens.aluno_id) }}">{{ mens.aluno.nome }}</a>{% endif %}
+      </td>
+      <td class="num">{{ mens.valor|moeda }}</td>
+      <td>{{ mens.vencimento|data_br }}</td>
+      <td>
+        {% set cor = {'Paga': 'verde', 'Atrasada': 'vermelha', 'Em aberto': 'amarela'}[mens.status] %}
+        <span class="etiqueta {{ cor }}">{{ mens.status }}{% if mens.atrasada %} · {{ mens.dias_atraso }} dia(s){% endif %}</span>
+      </td>
+      <td>
+        {% if mens.paga %}
+          {{ mens.data_pagamento|data_br }} · {{ (mens.valor_pago or mens.valor)|moeda }}{% if mens.forma_pagamento %} · {{ mens.forma_pagamento }}{% endif %}
+        {% else %}-{% endif %}
+      </td>
+      <td class="acoes">
+        {% if mens.paga %}
+          <form method="post" action="{{ url_for('mensalidades.estornar', id=mens.id) }}" class="inline"
+                onsubmit="return confirm('Desfazer o pagamento de {{ mens.aluno.nome }}?')">
+            {{ csrf_campo() }}<input type="hidden" name="voltar" value="{{ voltar }}">
+            <button type="submit" class="link">Estornar</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('mensalidades.receber', id=mens.id, voltar=voltar) }}" class="botao pequeno">Receber</a>
+          <a href="{{ url_for('mensalidades.editar', id=mens.id, voltar=voltar) }}">Editar</a>
+          <form method="post" action="{{ url_for('mensalidades.excluir', id=mens.id) }}" class="inline"
+                onsubmit="return confirm('Excluir esta mensalidade?')">
+            {{ csrf_campo() }}<input type="hidden" name="voltar" value="{{ voltar }}">
+            <button type="submit" class="link perigo">Excluir</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="vazio">
+      {% if aluno %}Nenhuma mensalidade para este aluno.
+      {% else %}Nenhuma mensalidade neste mês. Use <strong>Gerar mensalidades do mês</strong> para criar a de todos os alunos ativos.{% endif %}
+    </td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

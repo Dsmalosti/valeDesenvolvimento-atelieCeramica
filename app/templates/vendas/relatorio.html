@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block titulo %}Relatório de vendas{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>Relatório de vendas</h1>
+  <a href="{{ url_for('vendas.listar', inicio=inicio, fim=fim) }}" class="botao secundario">Ver vendas</a>
+</header>
+
+<form class="filtros" method="get">
+  <label>De<input type="date" name="inicio" value="{{ inicio }}"></label>
+  <label>Até<input type="date" name="fim" value="{{ fim }}"></label>
+  <button class="botao secundario">Atualizar</button>
+</form>
+
+<section class="grade">
+  <div class="indicador"><span>Faturamento</span><strong>{{ total|moeda }}</strong><small>sem vendas canceladas</small></div>
+  <div class="indicador"><span>Vendas</span><strong>{{ quantidade }}</strong></div>
+  <div class="indicador"><span>Ticket médio</span><strong>{{ ticket_medio|moeda }}</strong></div>
+  <div class="indicador"><span>A receber</span><strong>{{ pendente|moeda }}</strong><small>vendas pendentes</small></div>
+</section>
+
+<div class="grade-2">
+  <div class="cartao">
+    <h2>Produtos mais vendidos</h2>
+    <table>
+      <thead><tr><th>Produto</th><th class="num">Qtd.</th><th class="num">Total</th></tr></thead>
+      <tbody>
+      {% for nome, dados in por_produto %}
+        <tr><td>{{ nome }}</td><td class="num">{{ dados.quantidade }}</td><td class="num">{{ dados.total|moeda }}</td></tr>
+      {% else %}
+        <tr><td colspan="3" class="vazio">Sem vendas no período.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cartao">
+    <h2>Por forma de pagamento</h2>
+    <table>
+      <tbody>
+      {% for forma, valor in por_forma %}
+        <tr><td>{{ forma }}</td><td class="num">{{ valor|moeda }}</td></tr>
+      {% else %}
+        <tr><td colspan="2" class="vazio">Sem vendas no período.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    <h2 style="margin-top:24px">Por dia</h2>
+    <table>
+      <tbody>
+      {% for dia, valor in por_dia %}
+        <tr><td>{{ dia|data_br }}</td><td class="num">{{ valor|moeda }}</td></tr>
+      {% else %}
+        <tr><td colspan="2" class="vazio">Sem vendas no período.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

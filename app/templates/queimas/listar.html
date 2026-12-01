@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Queima de terceiros{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Queima de terceiros", url_for('queimas.nova'), "Nova queima") }}
+
+<form class="filtros" method="get">
+  <label>Status
+    <select name="status">
+      <option value="">Todos (menos canceladas)</option>
+      {% for s in status_lista %}<option {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Pagamento
+    <select name="pagamento">
+      <option value="">Todos</option>
+      <option value="a_receber" {% if pagamento == 'a_receber' %}selected{% endif %}>A receber</option>
+      <option value="pago" {% if pagamento == 'pago' %}selected{% endif %}>Pago</option>
+    </select>
+  </label>
+  <button class="botao secundario">Filtrar</button>
+</form>
+
+<section class="grade">
+  <div class="indicador"><span>A receber</span><strong>{{ a_receber|moeda }}</strong></div>
+  <div class="indicador"><span>Peças para entregar</span><strong>{{ a_entregar }}</strong><small>lote(s) recebidos ou já queimados</small></div>
+  <div class="indicador"><span>Seu custo médio por kg</span>
+    <strong>{{ referencia.por_kg|moeda if referencia.por_kg is not none else '-' }}</strong>
+    <small>últimas {{ referencia.fornadas }} fornada(s) concluída(s)</small></div>
+  <div class="indicador"><span>Seu custo médio por m³</span>
+    <strong>{{ referencia.por_m3|moeda if referencia.por_m3 is not none else '-' }}</strong></div>
+</section>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Entrada</th><th>Dono</th><th>Peças</th><th>Queima</th><th>Cobrança</th><th class="num">Valor</th><th>Status</th><th>Pagamento</th><th></th></tr></thead>
+  <tbody>
+  {% for q in queimas %}
+    {% set cor = {'Recebida': 'amarela', 'Queimada': '', 'Entregue': 'verde', 'Cancelada': 'cinza'}[q.status] %}
+    <tr>
+      <td>{{ q.data_entrada|data_br }}</td>
+      <td>{{ q.dono }} <small style="color:var(--suave)">{{ q.dono_tipo|lower }}</small></td>
+      <td>{{ q.quantidade_pecas }}{% if q.descricao %} · <small>{{ q.descricao }}</small>{% endif %}</td>
+      <td>
+        {{ q.tipo_queima }}
+        {% if q.fornada %}<br><small><a href="{{ url_for('fornadas.detalhe', id=q.fornada_id) }}">fornada {{ q.fornada.data|data_br }}</a></small>{% endif %}
+      </td>
+      <td>{{ q.medida }}{% if q.cobranca != 'fixo' %} × {{ q.preco_unitario|moeda }}{% endif %}</td>
+      <td class="num">{{ q.valor|moeda }}</td>
+      <td>
+        <span class="etiqueta {{ cor }}">{{ q.status }}</span>
+        {% if q.status == 'Queimada' %}
+          <form method="post" action="{{ url_for('queimas.entregar', id=q.id) }}" class="inline">
+            {{ csrf_campo() }}<button type="submit" class="link" style="font-size:13px">entregar</button>
+          </form>
+        {% endif %}
+      </td>
+      <td>
+        {% if q.pago %}
+          <span class="etiqueta verde">Pago {{ q.data_pagamento|data_br }}</span>
+          <form method="post" action="{{ url_for('queimas.estornar', id=q.id) }}" class="inline">
+            {{ csrf_campo() }}<button type="submit" class="link" style="font-size:13px">estornar</button>
+          </form>
+        {% elif q.status != 'Cancelada' %}
+          <form method="post" action="{{ url_for('queimas.receber', id=q.id) }}" class="inline">
+            {{ csrf_campo() }}
+            <select name="forma_pagamento" style="padding:4px;border:1px solid var(--borda);border-radius:6px">
+              {% for f in formas %}<option>{{ f }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="botao pequeno">Receber</button>
+          </form>
+        {% else %}-{% endif %}
+      </td>
+      <td class="acoes">
+        <a href="{{ url_for('queimas.editar', id=q.id) }}">Editar</a>
+        {% if not q.pago %}{{ m.excluir(url_for('queimas.excluir', id=q.id), 'Excluir esta queima?') }}{% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="9" class="vazio">Nenhuma queima de terceiros registrada.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Catálogo{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Catálogo de produtos", url_for('produtos.novo'), "Novo produto") }}
+
+<form class="filtros" method="get">
+  <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome ou categoria">
+  <button class="botao secundario">Buscar</button>
+</form>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th class="num">Custo</th><th class="num">Margem</th><th class="num">Estoque</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for p in produtos %}
+    <tr>
+      <td>{{ p.nome }}</td>
+      <td>{{ p.categoria or '-' }}</td>
+      <td class="num">{{ p.preco|moeda }}</td>
+      <td class="num">{{ p.custo|moeda }}</td>
+      <td class="num">{{ (p.margem|numero(0) ~ '%') if p.margem is not none else '-' }}</td>
+      <td class="num">{% if p.quantidade == 0 %}<span class="etiqueta vermelha">0</span>{% else %}{{ p.quantidade }}{% endif %}</td>
+      <td>{{ m.status(p.ativo) }}</td>
+      <td class="acoes">
+        <a href="{{ url_for('produtos.editar', id=p.id) }}">Editar</a>
+        {{ m.excluir(url_for('produtos.excluir', id=p.id), 'Excluir o produto ' ~ p.nome ~ '?') }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="vazio">Nenhum produto cadastrado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

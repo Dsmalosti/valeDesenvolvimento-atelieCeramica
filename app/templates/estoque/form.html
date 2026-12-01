@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if material.id else 'Novo' }} material{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho(('Editar material' if material.id else 'Novo material')) }}
+<div class="cartao">
+  <form method="post" class="formulario">
+    {{ m.campo('nome', 'Nome', material.nome, obrigatorio=true) }}
+    {{ m.selecao('tipo', 'Tipo', tipos, material.tipo) }}
+    {{ m.selecao('unidade', 'Unidade', unidades, material.unidade) }}
+    {{ m.campo('quantidade', 'Quantidade atual', material.quantidade, tipo='number', passo='0.001') }}
+    {{ m.campo('estoque_minimo', 'Estoque mínimo', material.estoque_minimo, tipo='number', passo='0.001', dica='Abaixo disso aparece o aviso de reposição') }}
+    {{ m.campo('custo_unitario', 'Custo por unidade (R$)', material.custo_unitario, tipo='number', passo='0.01') }}
+    {{ m.campo('fornecedor', 'Fornecedor', material.fornecedor) }}
+    {{ m.area('observacoes', 'Observações', material.observacoes) }}
+    {{ m.botoes(url_for('estoque.listar')) }}
+  </form>
+</div>
+{% endblock %}

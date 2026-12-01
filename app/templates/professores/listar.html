@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Professores{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Professores", url_for('professores.novo'), "Novo professor") }}
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Nome</th><th>Especialidade</th><th>Telefone</th><th class="num">Valor/hora</th><th class="num">Alunos</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for p in professores %}
+    <tr>
+      <td>{{ p.nome }}</td>
+      <td>{{ p.especialidade or '-' }}</td>
+      <td>{{ p.telefone or '-' }}</td>
+      <td class="num">{{ p.valor_hora|moeda if p.valor_hora is not none else '-' }}</td>
+      <td class="num">{{ p.alunos.filter_by(ativo=True).count() }}</td>
+      <td>{{ m.status(p.ativo) }}</td>
+      <td class="acoes">
+        <a href="{{ url_for('professores.editar', id=p.id) }}">Editar</a>
+        {{ m.excluir(url_for('professores.excluir', id=p.id), 'Excluir o professor ' ~ p.nome ~ '?') }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="vazio">Nenhum professor cadastrado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+/* Tema "verde-branco": só Pine Green #016030 e branco #FDFDFD, nos mesmos lugares do tema verde-dourado
+   (menu verde, item ativo claro, botões, títulos e login). Para usar: TEMA=verde-branco no .env.
+   Contrastes: branco/pine 7,6:1 · texto do menu 6,3:1 · títulos dos grupos 4,95:1 · texto corrido 15,6:1. */
+:root {
+  --primaria: #016030;        /* títulos e textos fortes */
+  --primaria-hover: #014A25;
+  --dourado: #FDFDFD;         /* nome antigo do "destaque" */
+  --vermelho-marca: #016030;
+  --acao: #016030;            /* botões principais (texto branco 7,6:1) */
+  --acao-hover: #014A25;
+  --dourado-escuro: #016030;  /* links sobre fundo claro (7,6:1) */
+  --creme: #FDFDFD;           /* fundo das páginas */
+  --areia: #EEF4F0;           /* cabeçalho de tabela, etiquetas: verde bem claro */
+  --borda: #DCE8E1;
+  --texto: #13261C;           /* texto corrido: verde quase preto (15,6:1) */
+  --suave: #586660;           /* texto secundário (5,9:1) */
+  --verde: #016030;           /* estado pago/ok */
+  --vermelho: #B3261E;        /* erro/atraso (aviso) */
+  --amarelo: #7A5600;
+  --barro: var(--dourado-escuro);
+  --foco: 0 0 0 3px rgba(1, 96, 48, .30);
+  --foco-borda: #016030;
+
+  /* menu lateral */
+  --menu-fundo: #016030;
+  --menu-texto: #DCEBE2;
+  --menu-grupo: #B8D6C5;
+  --menu-ativo-fundo: #FDFDFD;
+  --menu-ativo-texto: #016030;
+  --menu-destaque: #FDFDFD;
+  --menu-destaque-fundo: rgba(253, 253, 253, .16);
+
+  /* tela de login */
+  --login-fundo: #016030;
+  --login-brilho-1: rgba(253, 253, 253, .14);
+  --login-brilho-2: rgba(0, 0, 0, .18);
+}

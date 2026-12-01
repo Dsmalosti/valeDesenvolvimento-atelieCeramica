@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if cliente.id else 'Novo' }} cliente{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho(('Editar cliente' if cliente.id else 'Novo cliente')) }}
+<div class="cartao">
+  <form method="post" class="formulario">
+    {{ m.campo('nome', 'Nome', cliente.nome, obrigatorio=true) }}
+    {{ m.campo('telefone', 'Telefone', cliente.telefone) }}
+    {{ m.campo('email', 'E-mail', cliente.email, tipo='email') }}
+    {{ m.campo('documento', 'CPF / CNPJ', cliente.documento) }}
+    {{ m.campo('endereco', 'Endereço', cliente.endereco) }}
+    {{ m.check('ativo', 'Cliente ativo', cliente.ativo) }}
+    {{ m.area('observacoes', 'Observações', cliente.observacoes) }}
+    {{ m.botoes(url_for('clientes.listar')) }}
+  </form>
+</div>
+{% endblock %}

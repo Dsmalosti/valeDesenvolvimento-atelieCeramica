@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if fornada.id else 'Nova' }} fornada{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho(('Editar fornada' if fornada.id else 'Nova fornada')) }}
+<div class="cartao">
+  <form method="post" class="formulario">
+    <h3 class="secao-titulo">Queima</h3>
+    <label class="campo">
+      <span>Forno *</span>
+      <select name="forno_id" required>
+        <option value="">Selecione</option>
+        {% for f in fornos %}
+          <option value="{{ f.id }}" {% if f.id == fornada.forno_id %}selected{% endif %}>
+            {{ f.nome }}{% if f.volume_m3 %} ({{ f.volume_m3|numero(4) }} m³){% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    {{ m.campo('data', 'Data', fornada.data, tipo='date', obrigatorio=true) }}
+    {{ m.selecao('tipo_queima', 'Tipo de queima', tipos, fornada.tipo_queima) }}
+    {{ m.selecao('status', 'Status', status_lista, fornada.status) }}
+    {{ m.campo('temperatura', 'Temperatura atingida (°C)', fornada.temperatura, tipo='number', passo='1') }}
+
+    <h3 class="secao-titulo">Carga do forno</h3>
+    {{ m.campo('peso_total_kg', 'Peso das peças (kg)', fornada.peso_total_kg, tipo='number', passo='0.001', dica='Base do custo por kg') }}
+    {{ m.campo('volume_ocupado_m3', 'Volume ocupado (m³)', fornada.volume_ocupado_m3, tipo='number', passo='0.0001', dica='Base do custo por m³') }}
+
+    <h3 class="secao-titulo">Custos</h3>
+    {{ m.campo('consumo_kwh', 'Consumo de energia (kWh)', fornada.consumo_kwh, tipo='number', passo='0.01') }}
+    {{ m.campo('preco_kwh', 'Preço do kWh (R$)', fornada.preco_kwh, tipo='number', passo='0.0001') }}
+    {{ m.campo('outros_custos', 'Outros custos (R$)', fornada.outros_custos, tipo='number', passo='0.01', dica='Gás, lenha, placas, mão de obra...') }}
+
+    {{ m.area('observacoes', 'Observações', fornada.observacoes) }}
+    {{ m.botoes(url_for('fornadas.listar')) }}
+  </form>
+</div>
+{% endblock %}

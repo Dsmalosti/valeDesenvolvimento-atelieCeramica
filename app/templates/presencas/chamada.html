@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}Chamada{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>Chamada de {{ dia|data_br }}</h1>
+</header>
+
+<form class="filtros" method="get">
+  <label>Data<input type="date" name="data" value="{{ dia.isoformat() }}" max="{{ hoje.isoformat() }}"></label>
+  <label>Turma
+    <select name="turma">
+      <option value="">Todas as turmas</option>
+      {% for t in turmas %}<option {% if t == turma %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="botao secundario">Abrir chamada</button>
+</form>
+
+<form method="post">
+  {{ csrf_campo() }}
+  <input type="hidden" name="data" value="{{ dia.isoformat() }}">
+  <input type="hidden" name="turma" value="{{ turma }}">
+  <div class="tabela">
+  <table>
+    <thead><tr>
+      <th style="width:60px"><input type="checkbox" id="marcar-todos" title="Marcar todos"></th>
+      <th>Aluno</th><th>Turma</th><th>Professor</th><th class="num">Aulas no mês</th>
+    </tr></thead>
+    <tbody>
+    {% for a in alunos %}
+      <tr>
+        <td><input type="checkbox" name="presente" value="{{ a.id }}" class="presente" {% if a.id in presentes %}checked{% endif %}></td>
+        <td><a href="{{ url_for('alunos.ficha', id=a.id) }}">{{ a.nome }}</a></td>
+        <td>{{ a.turma or '-' }}</td>
+        <td>{{ a.professor.nome if a.professor else '-' }}</td>
+        <td class="num">{{ no_mes.get(a.id, 0) }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="vazio">Nenhum aluno ativo{% if turma %} na turma {{ turma }}{% endif %}.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if alunos %}
+  <div class="acoes-form" style="margin-top:16px">
+    <button type="submit" class="botao">Salvar chamada</button>
+    <span style="align-self:center;color:var(--suave)"><span id="contador">{{ presentes|length }}</span> presente(s)</span>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const caixas = document.querySelectorAll('.presente');
+  const contar = () => document.getElementById('contador') &&
+    (document.getElementById('contador').textContent = [...caixas].filter(c => c.checked).length);
+  caixas.forEach(c => c.addEventListener('change', contar));
+  document.getElementById('marcar-todos').addEventListener('change', e => {
+    caixas.forEach(c => c.checked = e.target.checked);
+    contar();
+  });
+</script>
+{% endblock %}

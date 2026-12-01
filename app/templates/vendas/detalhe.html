@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Venda #{{ venda.id }}{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>Venda #{{ venda.id }}</h1>
+  <div class="acoes">
+    <a href="{{ url_for('vendas.editar', id=venda.id) }}" class="botao">Editar</a>
+    <a href="{{ url_for('vendas.listar') }}" class="botao secundario">Voltar</a>
+  </div>
+</header>
+
+<div class="cartao">
+  <dl class="dados">
+    <dt>Data</dt><dd>{{ venda.data|data_br }}</dd>
+    <dt>Cliente</dt><dd>{{ venda.cliente.nome if venda.cliente else 'Consumidor' }}</dd>
+    <dt>Pagamento</dt><dd>{{ venda.forma_pagamento or '-' }}</dd>
+    <dt>Status</dt><dd>{{ venda.status }}</dd>
+    <dt>Observações</dt><dd>{{ venda.observacoes or '-' }}</dd>
+  </dl>
+</div>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Produto</th><th class="num">Qtd.</th><th class="num">Preço unit.</th><th class="num">Total</th></tr></thead>
+  <tbody>
+  {% for item in venda.itens %}
+    <tr>
+      <td>{{ item.produto.nome }}</td>
+      <td class="num">{{ item.quantidade }}</td>
+      <td class="num">{{ item.preco_unitario|moeda }}</td>
+      <td class="num">{{ item.total|moeda }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><td colspan="3" class="num">Subtotal</td><td class="num">{{ venda.subtotal|moeda }}</td></tr>
+    {% if venda.desconto %}<tr><td colspan="3" class="num">Desconto</td><td class="num">− {{ venda.desconto|moeda }}</td></tr>{% endif %}
+    <tr><th colspan="3" class="num">Total</th><th class="num">{{ venda.total|moeda }}</th></tr>
+  </tfoot>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Fornadas{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Controle de fornadas", url_for('fornadas.nova'), "Nova fornada") }}
+
+<form class="filtros" method="get">
+  <select name="status">
+    <option value="">Todos os status</option>
+    {% for s in status_lista %}<option {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <button class="botao secundario">Filtrar</button>
+</form>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Data</th><th>Forno</th><th>Queima</th><th>Status</th><th class="num">Peso</th><th class="num">Custo total</th><th class="num">R$/kg</th><th class="num">R$/m³</th><th></th></tr></thead>
+  <tbody>
+  {% for f in fornadas %}
+    <tr>
+      <td><a href="{{ url_for('fornadas.detalhe', id=f.id) }}">{{ f.data|data_br }}</a></td>
+      <td>{{ f.forno.nome }}</td>
+      <td>{{ f.tipo_queima }}{% if f.temperatura %} · {{ f.temperatura }} °C{% endif %}</td>
+      <td>
+        {% set cor = {'Concluída': 'verde', 'Cancelada': 'cinza', 'Em andamento': 'amarela'}.get(f.status, '') %}
+        <span class="etiqueta {{ cor }}">{{ f.status }}</span>
+      </td>
+      <td class="num">{{ (f.peso_total_kg|numero(1) ~ ' kg') if f.peso_total_kg else '-' }}</td>
+      <td class="num">{{ f.custo_total|moeda }}</td>
+      <td class="num">{{ f.custo_por_kg|moeda if f.custo_por_kg is not none else '-' }}</td>
+      <td class="num">{{ f.custo_por_m3|moeda if f.custo_por_m3 is not none else '-' }}</td>
+      <td class="acoes">
+        <a href="{{ url_for('fornadas.editar', id=f.id) }}">Editar</a>
+        {{ m.excluir(url_for('fornadas.excluir', id=f.id), 'Excluir esta fornada?') }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="9" class="vazio">Nenhuma fornada registrada.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ esmalte.nome }}{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>{{ esmalte.nome }}</h1>
+  <div class="acoes">
+    <a href="{{ url_for('esmaltes.editar', id=esmalte.id) }}" class="botao">Editar</a>
+    <a href="{{ url_for('esmaltes.listar') }}" class="botao secundario">Voltar</a>
+  </div>
+</header>
+
+<div class="grade-2">
+  <div class="cartao">
+    <h2>Dados</h2>
+    <dl class="dados">
+      <dt>Cor</dt><dd>{{ esmalte.cor or '-' }}</dd>
+      <dt>Cone</dt><dd>{{ esmalte.cone or '-' }}</dd>
+      <dt>Temperatura</dt><dd>{{ (esmalte.temperatura ~ ' °C') if esmalte.temperatura else '-' }}</dd>
+      <dt>Atmosfera</dt><dd>{{ esmalte.atmosfera or '-' }}</dd>
+      <dt>Acabamento</dt><dd>{{ esmalte.acabamento or '-' }}</dd>
+      <dt>Observações</dt><dd>{{ esmalte.observacoes or '-' }}</dd>
+    </dl>
+  </div>
+
+  <div class="cartao">
+    <h2>Calculadora de lote</h2>
+    <form method="get" class="filtros">
+      <label>Base seca (g)<input type="number" name="lote" step="1" min="1" value="{{ lote|int }}"></label>
+      <button class="botao secundario">Calcular</button>
+    </form>
+    {% set base = esmalte.ingredientes|rejectattr('adicional')|map(attribute='percentual')|sum %}
+    <table>
+      <thead><tr><th>Ingrediente</th><th class="num">%</th><th class="num">Pesar (g)</th></tr></thead>
+      <tbody>
+      {% for i in esmalte.ingredientes %}
+        <tr>
+          <td>{{ i.nome }}{% if i.adicional %} <span class="etiqueta">adicional</span>{% endif %}</td>
+          <td class="num">{{ i.percentual|numero }}</td>
+          <td class="num">{{ (i.percentual * lote / 100)|numero(1) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><th>Total da base</th><th class="num">{{ base|numero }}%</th><th></th></tr>
+      </tfoot>
+    </table>
+    {% if base and (base|float - 100)|abs > 0.01 %}
+      <p class="alerta erro" style="margin-top:12px">Atenção: a base soma {{ base|numero }}%, e não 100%.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

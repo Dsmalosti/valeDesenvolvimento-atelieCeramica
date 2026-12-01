@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if usuario.id else 'Novo' }} usuário{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho(('Editar usuário' if usuario.id else 'Novo usuário')) }}
+<div class="cartao">
+  <form method="post" class="formulario" autocomplete="off">
+    {{ m.campo('nome', 'Nome', usuario.nome, obrigatorio=true) }}
+    {{ m.campo('email', 'E-mail (login)', usuario.email, tipo='email', obrigatorio=true) }}
+    {{ m.selecao('perfil', 'Perfil', perfis, usuario.perfil) }}
+    {{ m.check('ativo', 'Usuário ativo', usuario.ativo) }}
+
+    <h3 class="secao-titulo">{{ 'Trocar senha' if usuario.id else 'Senha' }}</h3>
+    <label class="campo">
+      <span>Senha{% if not usuario.id %} *{% endif %}</span>
+      <input type="password" name="senha" minlength="8" autocomplete="new-password" {% if not usuario.id %}required{% endif %}>
+      <small>{{ 'Deixe em branco para manter a senha atual' if usuario.id else 'Mínimo de 8 caracteres' }}</small>
+    </label>
+    <label class="campo">
+      <span>Confirme a senha</span>
+      <input type="password" name="confirmacao" minlength="8" autocomplete="new-password">
+    </label>
+    {{ m.botoes(url_for('usuarios.listar')) }}
+  </form>
+</div>
+{% endblock %}

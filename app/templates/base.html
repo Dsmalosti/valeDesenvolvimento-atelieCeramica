@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block titulo %}Painel{% endblock %} · {{ nome_sistema }}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon-32.png') }}" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/favicon-180.png') }}">
+  <link rel="manifest" href="{{ url_for('main.manifest') }}">
+  <meta name="theme-color" content="{{ {'pine': '#060606', 'verde-branco': '#016030'}.get(tema, '#011D16') }}">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/plus-jakarta-sans-latin-500-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/sora-latin-700-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/temas/' ~ tema ~ '.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block classe_body %}{% endblock %}">
+  {% if current_user.is_authenticated %}
+  {% set secao = request.blueprint %}
+  {% macro icone(nome) %}<svg class="icone" aria-hidden="true"><use href="{{ url_for('static', filename='img/icones.svg') }}#i-{{ nome }}"/></svg>{% endmacro %}
+  {# grupo, [(blueprint, endpoint, ícone, rótulo)], só admin? #}
+  {% set grupos = [
+    ('Vendas', [
+      ('vendas', 'vendas.listar', 'cash', 'Vendas'),
+      ('clientes', 'clientes.listar', 'users', 'Clientes'),
+      ('produtos', 'produtos.listar', 'image', 'Catálogo'),
+    ], false),
+    ('Escola', [
+      ('alunos', 'alunos.listar', 'user', 'Alunos'),
+      ('presencas', 'presencas.chamada', 'user-check', 'Chamada'),
+      ('mensalidades', 'mensalidades.listar', 'calendar', 'Mensalidades'),
+      ('consumos', 'consumos.listar', 'clipboard', 'Consumos'),
+      ('professores', 'professores.listar', 'crown', 'Professores'),
+    ], false),
+    ('Produção', [
+      ('fornadas', 'fornadas.listar', 'bolt', 'Fornadas'),
+      ('queimas', 'queimas.listar', 'ticket', 'Queima de terceiros'),
+      ('fornos', 'fornos.listar', 'building', 'Fornos'),
+      ('esmaltes', 'esmaltes.listar', 'file', 'Esmaltes'),
+      ('estoque', 'estoque.listar', 'grid', 'Estoque'),
+    ], false),
+    ('Gestão', [
+      ('financeiro', 'financeiro.resumo', 'trend', 'Financeiro'),
+      ('despesas', 'despesas.listar', 'card', 'Despesas'),
+      ('usuarios', 'usuarios.listar', 'lock', 'Usuários'),
+    ], true),
+  ] %}
+  <aside class="menu">
+    <a class="marca" href="{{ url_for('main.painel') }}" aria-label="{{ nome_sistema }}: ir para o painel">
+      <img class="selo" src="{{ url_for('static', filename='img/marca.svg') }}" alt="">
+      <span>{{ nome_sistema }}</span>
+    </a>
+    <nav aria-label="Menu principal">
+      <a href="{{ url_for('main.painel') }}" class="{{ 'ativo' if secao == 'main' }}" {% if secao == 'main' %}aria-current="page"{% endif %}>{{ icone('home') }}Painel</a>
+      {% for titulo, itens, so_admin in grupos if not so_admin or current_user.is_admin %}
+        {% set tem_ativo = secao in itens|map(attribute=0)|list %}
+        <details open data-grupo="{{ titulo }}" class="{{ 'tem-ativo' if tem_ativo }}">
+          <summary>{{ titulo }}<svg class="icone seta" aria-hidden="true"><use href="{{ url_for('static', filename='img/icones.svg') }}#i-chevron-right"/></svg></summary>
+          {% for bp, endpoint, ico, rotulo in itens %}
+            <a href="{{ url_for(endpoint) }}" class="{{ 'ativo' if secao == bp }}" {% if secao == bp %}aria-current="page"{% endif %}>{{ icone(ico) }}{{ rotulo }}</a>
+          {% endfor %}
+        </details>
+      {% endfor %}
+    </nav>
+
+    <div class="usuario-logado">
+      <span class="avatar">{{ current_user.nome[:1]|upper }}</span>
+      <span class="quem">
+        <strong title="{{ current_user.nome }}">{{ current_user.nome }}</strong>
+        <a href="{{ url_for('auth.minha_senha') }}">{{ current_user.perfil_nome }} · alterar senha</a>
+      </span>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        {{ csrf_campo() }}
+        <button type="submit" class="sair" title="Sair" aria-label="Sair">{{ icone('logout') }}</button>
+      </form>
+    </div>
+  </aside>
+  <script>
+    // lembra quais grupos do menu o usuário fechou (o grupo da página atual sempre fica aberto)
+    document.querySelectorAll('.menu details[data-grupo]').forEach(function (g) {
+      var chave = 'menu-fechado:' + g.dataset.grupo;
+      try { if (localStorage.getItem(chave) === '1' && !g.classList.contains('tem-ativo')) g.open = false; } catch (e) {}
+      g.addEventListener('toggle', function () {
+        try { g.open ? localStorage.removeItem(chave) : localStorage.setItem(chave, '1'); } catch (e) {}
+      });
+    });
+  </script>
+  {% endif %}
+
+  <main class="conteudo">
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% for categoria, mensagem in mensagens %}
+        <div class="alerta {{ categoria }}">{{ mensagem }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% block conteudo %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

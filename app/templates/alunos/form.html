@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if aluno.id else 'Novo' }} aluno{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho(('Editar aluno' if aluno.id else 'Novo aluno')) }}
+<div class="cartao">
+  <form method="post" class="formulario">
+    <h3 class="secao-titulo">Dados pessoais</h3>
+    {{ m.campo('nome', 'Nome', aluno.nome, obrigatorio=true) }}
+    {{ m.campo('telefone', 'Telefone', aluno.telefone) }}
+    {{ m.campo('email', 'E-mail', aluno.email, tipo='email') }}
+    {{ m.campo('data_nascimento', 'Data de nascimento', aluno.data_nascimento, tipo='date') }}
+
+    <h3 class="secao-titulo">Matrícula</h3>
+    <label class="campo">
+      <span>Professor</span>
+      <select name="professor_id">
+        <option value="">Sem professor</option>
+        {% for p in professores %}
+          <option value="{{ p.id }}" {% if p.id == aluno.professor_id %}selected{% endif %}>{{ p.nome }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {{ m.campo('turma', 'Turma', aluno.turma, dica='Ex.: Terça 19h') }}
+    {{ m.campo('data_matricula', 'Data da matrícula', aluno.data_matricula, tipo='date') }}
+    {{ m.campo('mensalidade', 'Mensalidade (R$)', aluno.mensalidade, tipo='number', passo='0.01') }}
+    {{ m.campo('dia_vencimento', 'Dia do vencimento', aluno.dia_vencimento, tipo='number', passo='1') }}
+    {{ m.check('ativo', 'Aluno ativo', aluno.ativo) }}
+    {{ m.area('observacoes', 'Observações', aluno.observacoes) }}
+    {{ m.botoes(url_for('alunos.listar')) }}
+  </form>
+</div>
+{% endblock %}

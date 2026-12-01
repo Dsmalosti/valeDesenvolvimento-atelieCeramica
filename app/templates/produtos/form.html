@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if produto.id else 'Novo' }} produto{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho(('Editar produto' if produto.id else 'Novo produto')) }}
+<div class="cartao">
+  <form method="post" class="formulario">
+    {{ m.campo('nome', 'Nome', produto.nome, obrigatorio=true) }}
+    {{ m.campo('categoria', 'Categoria', produto.categoria, dica='Ex.: caneca, prato, vaso') }}
+    {{ m.campo('preco', 'Preço de venda (R$)', produto.preco, tipo='number', passo='0.01', obrigatorio=true) }}
+    {{ m.campo('custo', 'Custo (R$)', produto.custo, tipo='number', passo='0.01') }}
+    {{ m.campo('quantidade', 'Quantidade em estoque', produto.quantidade, tipo='number', passo='1') }}
+    {{ m.check('ativo', 'Produto ativo', produto.ativo) }}
+    {{ m.area('descricao', 'Descrição', produto.descricao) }}
+    {{ m.botoes(url_for('produtos.listar')) }}
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+# Deploy de demonstração no Render (plano gratuito): New > Blueprint > escolher este repositório.
+# O Render cria o banco PostgreSQL e o serviço web; ADMIN_EMAIL e ADMIN_SENHA são pedidos na hora.
+databases:
+  - name: creare-db
+    plan: free
+    region: virginia
+    databaseName: creare
+    user: creare
+
+services:
+  - type: web
+    name: creare
+    runtime: python
+    plan: free
+    region: virginia
+    buildCommand: pip install -r requirements.txt
+    # o gratuito não tem terminal nem "pre-deploy": migração, admin e dados de exemplo rodam aqui, a cada início
+    startCommand: >-
+      flask db upgrade &&
+      flask garantir-admin &&
+      (flask dados-exemplo || true) &&
+      gunicorn run:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /login
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.1"
+      - key: FLASK_APP
+        value: run.py
+      - key: DATABASE_URL
+        fromDatabase:
+          name: creare-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SEGURO
+        value: "1"
+      - key: NOME_SISTEMA
+        value: Creare
+      - key: TEMA
+        value: verde-branco
+      - key: DADOS_EXEMPLO        # "1" = preenche com dados fictícios na primeira vez (para demonstração)
+        value: "1"
+      - key: ADMIN_NOME
+        value: Administrador
+      - key: ADMIN_EMAIL          # pedido ao criar o Blueprint
+        sync: false
+      - key: ADMIN_SENHA          # pedido ao criar o Blueprint (mínimo 8 caracteres)
+        sync: false

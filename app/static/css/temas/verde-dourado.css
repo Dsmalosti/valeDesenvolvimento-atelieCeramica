@@ -1,0 +1,36 @@
+/* Tema "verde-dourado": as 3 cores do símbolo (verde #011D16, dourado #C8A55A, vermelho #EA2F20).
+   Era o visual do sistema até 30/11/2026. Para usar: TEMA=verde-dourado no .env. */
+:root {
+  --primaria: #011D16;        /* títulos e textos fortes */
+  --primaria-hover: #0D3A2E;
+  --dourado: #C8A55A;
+  --vermelho-marca: #EA2F20;
+  --acao: #D42A1C;            /* botões principais (texto branco 5,1:1) */
+  --acao-hover: #B8241A;
+  --dourado-escuro: #7A5C1E;  /* links sobre fundo claro (5,7:1) */
+  --creme: #F8F4EC;           /* fundo das páginas */
+  --areia: #EFE6D3;           /* cabeçalho de tabela, etiquetas */
+  --borda: #E5D9C0;
+  --texto: #011D16;
+  --suave: #5E6B64;
+  --verde: #1F6B45;           /* estado pago/ok */
+  --vermelho: #C9281B;        /* erro/atraso */
+  --amarelo: #8A5A00;
+  --barro: var(--dourado-escuro);
+  --foco: 0 0 0 3px rgba(200, 165, 90, .55);
+  --foco-borda: var(--dourado);
+
+  /* menu lateral */
+  --menu-fundo: #011D16;
+  --menu-texto: #D9E3DE;
+  --menu-grupo: #8FA39A;
+  --menu-ativo-fundo: #C8A55A;
+  --menu-ativo-texto: #011D16;
+  --menu-destaque: #C8A55A;
+  --menu-destaque-fundo: rgba(200, 165, 90, .18);
+
+  /* tela de login */
+  --login-fundo: #011D16;
+  --login-brilho-1: rgba(200, 165, 90, .16);
+  --login-brilho-2: rgba(234, 47, 32, .16);
+}

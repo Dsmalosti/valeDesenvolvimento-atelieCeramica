@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Receber mensalidade{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho('Receber mensalidade') }}
+<div class="cartao" style="max-width:640px">
+  <dl class="dados" style="margin-bottom:20px">
+    <dt>Aluno</dt><dd>{{ mensalidade.aluno.nome }}</dd>
+    <dt>Referência</dt><dd>{{ mensalidade.competencia.strftime('%m/%Y') }}</dd>
+    <dt>Valor</dt><dd>{{ mensalidade.valor|moeda }}</dd>
+    <dt>Vencimento</dt><dd>{{ mensalidade.vencimento|data_br }}{% if mensalidade.atrasada %} <span class="etiqueta vermelha">{{ mensalidade.dias_atraso }} dia(s) de atraso</span>{% endif %}</dd>
+  </dl>
+  <form method="post" class="formulario">
+    <input type="hidden" name="voltar" value="{{ request.args.get('voltar', '') }}">
+    {{ m.campo('data_pagamento', 'Data do pagamento', hoje, tipo='date', obrigatorio=true) }}
+    {{ m.campo('valor_pago', 'Valor pago (R$)', mensalidade.valor, tipo='number', passo='0.01', obrigatorio=true, dica='Altere se houve desconto ou multa') }}
+    {{ m.selecao('forma_pagamento', 'Forma de pagamento', formas, 'Pix') }}
+    {{ m.botoes(url_for('mensalidades.listar', mes=mensalidade.competencia.strftime('%Y-%m'))) }}
+  </form>
+</div>
+{% endblock %}

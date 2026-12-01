@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if consumo.id else 'Lançar' }} consumo{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho('Editar consumo' if consumo.id else 'Lançar consumo') }}
+<div class="cartao">
+  <form method="post" class="formulario">
+    <input type="hidden" name="voltar" value="{{ request.args.get('voltar', '') }}">
+    <label class="campo">
+      <span>Aluno *</span>
+      <select name="aluno_id" required>
+        <option value="">Selecione</option>
+        {% for a in alunos %}<option value="{{ a.id }}" {% if a.id == consumo.aluno_id %}selected{% endif %}>{{ a.nome }}</option>{% endfor %}
+      </select>
+    </label>
+    {{ m.campo('data', 'Data', consumo.data, tipo='date', obrigatorio=true) }}
+
+    <label class="campo">
+      <span>Material do estoque</span>
+      <select name="material_id" id="material">
+        <option value="" data-unidade="un" data-custo="">Nenhum (serviço, ex.: queima)</option>
+        {% for mat in materiais %}
+          <option value="{{ mat.id }}" data-unidade="{{ mat.unidade }}" data-custo="{{ mat.custo_unitario or '' }}"
+                  data-nome="{{ mat.nome }}" {% if mat.id == consumo.material_id %}selected{% endif %}>
+            {{ mat.nome }} ({{ mat.quantidade|numero(3) }} {{ mat.unidade }} em estoque)
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    {{ m.campo('descricao', 'Descrição', consumo.descricao, dica='Em branco usa o nome do material') }}
+    {{ m.campo('quantidade', 'Quantidade', consumo.quantidade, tipo='number', passo='0.001', obrigatorio=true) }}
+    <label class="campo">
+      <span>Unidade</span>
+      <select name="unidade" id="unidade">
+        {% for u in ['kg', 'g', 'L', 'ml', 'un', 'peça'] %}<option {% if u == (consumo.unidade or 'un') %}selected{% endif %}>{{ u }}</option>{% endfor %}
+      </select>
+    </label>
+    {{ m.campo('valor_unitario', 'Valor cobrado por unidade (R$)', consumo.valor_unitario, tipo='number', passo='0.01', dica='Preço para o aluno; o custo do material vem preenchido como sugestão') }}
+    <div class="campo"><span>Total</span><strong id="total" style="font-size:20px">R$ 0,00</strong></div>
+    {{ m.check('baixar_estoque', 'Baixar do estoque', consumo.baixou_estoque or not consumo.id) }}
+    {{ m.area('observacoes', 'Observações', consumo.observacoes) }}
+    {{ m.botoes(url_for('consumos.listar')) }}
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const sel = document.getElementById('material');
+  const qtd = document.querySelector('[name=quantidade]');
+  const preco = document.querySelector('[name=valor_unitario]');
+  const atualizar = () => {
+    const t = (parseFloat(qtd.value) || 0) * (parseFloat(preco.value) || 0);
+    document.getElementById('total').textContent = t.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  };
+  sel.addEventListener('change', () => {
+    const op = sel.selectedOptions[0];
+    document.getElementById('unidade').value = op.dataset.unidade || 'un';
+    if (op.dataset.custo) preco.value = op.dataset.custo;
+    atualizar();
+  });
+  qtd.addEventListener('input', atualizar);
+  preco.addEventListener('input', atualizar);
+  atualizar();
+</script>
+{% endblock %}

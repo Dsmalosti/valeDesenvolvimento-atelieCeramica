@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>Painel</h1>
+  <a href="{{ url_for('vendas.nova') }}" class="botao">+ Nova venda</a>
+</header>
+
+<section class="grade">
+  <div class="indicador"><span>Vendas no mês</span><strong>{{ vendas_mes.total|moeda }}</strong>
+    <small>{{ vendas_mes.quantidade }} venda(s) · ticket médio {{ vendas_mes.ticket_medio|moeda }}</small></div>
+  <div class="indicador"><span>Mensalidades recebidas no mês</span>
+    <strong>{{ mensalidades_mes.recebido|moeda }}</strong>
+    <small>de {{ mensalidades_mes.previsto|moeda }} · {{ total_alunos }} aluno(s) ativo(s)</small></div>
+  <div class="indicador"><span>Fornadas concluídas no mês</span><strong>{{ fornadas_mes }}</strong>
+    <small>custo médio {{ custo_medio_kg|moeda ~ '/kg' if custo_medio_kg is not none else '-' }}</small></div>
+  <div class="indicador"><span>Cadastros</span><strong>{{ total_clientes }} clientes</strong>
+    <small>{{ total_produtos }} produtos ativos no catálogo</small></div>
+</section>
+
+{% if grafico is defined %}
+<div class="cartao">
+  <h2>Receita dos últimos 6 meses <a href="{{ url_for('financeiro.resumo') }}" style="font-size:13px;font-weight:400">ver financeiro</a></h2>
+  {% include "_grafico_receitas.html" %}
+</div>
+{% endif %}
+
+<div class="grade-2">
+  <div class="cartao">
+    <h2>Últimas vendas</h2>
+    <table>
+      <tbody>
+      {% for v in ultimas_vendas %}
+        <tr>
+          <td><a href="{{ url_for('vendas.detalhe', id=v.id) }}">#{{ v.id }}</a> · {{ v.data|data_br }}</td>
+          <td>{{ v.cliente.nome if v.cliente else 'Consumidor' }}</td>
+          <td class="num">{{ v.total|moeda }}</td>
+        </tr>
+      {% else %}
+        <tr><td class="vazio">Nenhuma venda registrada ainda.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cartao">
+    <h2>Mais vendidos no mês</h2>
+    <table>
+      <tbody>
+      {% for nome, dados in top_produtos %}
+        <tr><td>{{ nome }}</td><td class="num">{{ dados.quantidade }} un.</td><td class="num">{{ dados.total|moeda }}</td></tr>
+      {% else %}
+        <tr><td class="vazio">Sem vendas neste mês.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cartao">
+    <h2>Próximas fornadas</h2>
+    <table>
+      <tbody>
+      {% for f in proximas_fornadas %}
+        <tr>
+          <td><a href="{{ url_for('fornadas.detalhe', id=f.id) }}">{{ f.data|data_br }}</a></td>
+          <td>{{ f.forno.nome }}</td>
+          <td>{{ f.tipo_queima }}</td>
+          <td><span class="etiqueta">{{ f.status }}</span></td>
+        </tr>
+      {% else %}
+        <tr><td class="vazio">Nenhuma fornada planejada.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cartao">
+    <h2>Mensalidades atrasadas</h2>
+    <table>
+      <tbody>
+      {% for mens in mensalidades_atrasadas %}
+        <tr>
+          <td><a href="{{ url_for('mensalidades.listar', aluno_id=mens.aluno_id) }}">{{ mens.aluno.nome }}</a></td>
+          <td>{{ mens.competencia.strftime('%m/%Y') }}</td>
+          <td class="num">{{ mens.valor|moeda }}</td>
+          <td class="num"><span class="etiqueta vermelha">{{ mens.dias_atraso }} dia(s)</span></td>
+        </tr>
+      {% else %}
+        <tr><td class="vazio">Nenhuma mensalidade atrasada.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cartao">
+    <h2>Materiais para repor</h2>
+    <table>
+      <tbody>
+      {% for mat in materiais_baixos %}
+        <tr>
+          <td>{{ mat.nome }}</td>
+          <td class="num">{{ mat.quantidade|numero(3) }} {{ mat.unidade }}</td>
+          <td class="num"><small>mín. {{ mat.estoque_minimo|numero(3) }}</small></td>
+        </tr>
+      {% else %}
+        <tr><td class="vazio">Estoque em dia.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}{% if grafico is defined %}<script src="{{ url_for('static', filename='js/grafico.js') }}"></script>{% endif %}{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ aluno.nome }}{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>{{ aluno.nome }} {{ m.status(aluno.ativo) }}</h1>
+  <div class="acoes">
+    <a href="{{ url_for('alunos.editar', id=aluno.id) }}" class="botao secundario">Editar cadastro</a>
+    <a href="{{ url_for('consumos.novo', aluno_id=aluno.id, voltar='aluno') }}" class="botao">+ Lançar consumo</a>
+  </div>
+</header>
+
+<section class="grade">
+  <div class="indicador"><span>Mensalidade</span><strong>{{ aluno.mensalidade|moeda }}</strong>
+    <small>{{ ('vence dia ' ~ aluno.dia_vencimento) if aluno.dia_vencimento else 'sem dia de vencimento' }}</small></div>
+  <div class="indicador"><span>Mensalidades atrasadas</span><strong>{{ aluno.mensalidades_atrasadas }}</strong></div>
+  <div class="indicador"><span>Aulas neste mês</span><strong>{{ presencas_mes }}</strong></div>
+  <div class="indicador"><span>Consumos a receber</span><strong>{{ total_pendente|moeda }}</strong>
+    <small>{{ consumos_pendentes|length }} lançamento(s)</small></div>
+</section>
+
+<div class="grade-2">
+  <div class="cartao">
+    <h2>Dados</h2>
+    <dl class="dados">
+      <dt>Telefone</dt><dd>{{ aluno.telefone or '-' }}</dd>
+      <dt>E-mail</dt><dd>{{ aluno.email or '-' }}</dd>
+      <dt>Nascimento</dt><dd>{{ aluno.data_nascimento|data_br }}</dd>
+      <dt>Professor</dt><dd>{{ aluno.professor.nome if aluno.professor else '-' }}</dd>
+      <dt>Turma</dt><dd>{{ aluno.turma or '-' }}</dd>
+      <dt>Matrícula</dt><dd>{{ aluno.data_matricula|data_br }}</dd>
+      <dt>Observações</dt><dd>{{ aluno.observacoes or '-' }}</dd>
+    </dl>
+  </div>
+
+  <div class="cartao">
+    <h2>Mensalidades <a href="{{ url_for('mensalidades.listar', aluno_id=aluno.id) }}" style="font-size:13px;font-weight:400">ver todas</a></h2>
+    <table>
+      <tbody>
+      {% for mens in mensalidades %}
+        {% set cor = {'Paga': 'verde', 'Atrasada': 'vermelha', 'Em aberto': 'amarela'}[mens.status] %}
+        <tr>
+          <td>{{ mens.competencia.strftime('%m/%Y') }}</td>
+          <td class="num">{{ mens.valor|moeda }}</td>
+          <td><span class="etiqueta {{ cor }}">{{ mens.status }}</span></td>
+          <td class="acoes">{% if not mens.paga %}<a href="{{ url_for('mensalidades.receber', id=mens.id, voltar='ficha') }}">Receber</a>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td class="vazio">Nenhuma mensalidade gerada.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cartao">
+    <h2>Consumos <a href="{{ url_for('consumos.listar', aluno_id=aluno.id) }}" style="font-size:13px;font-weight:400">ver todos</a></h2>
+    <table>
+      <tbody>
+      {% for c in ultimos_consumos %}
+        <tr>
+          <td>{{ c.data|data_br }}</td>
+          <td>{{ c.descricao }}</td>
+          <td class="num">{{ c.total|moeda }}</td>
+          <td>{% if c.pago %}<span class="etiqueta verde">Pago</span>{% else %}<span class="etiqueta amarela">A receber</span>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td class="vazio">Nenhum consumo lançado.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if consumos_pendentes %}
+    <form method="post" action="{{ url_for('consumos.receber_tudo', aluno_id=aluno.id) }}" class="filtros" style="margin:14px 0 0"
+          onsubmit="return confirm('Quitar {{ consumos_pendentes|length }} consumo(s), total de {{ total_pendente|moeda }}?')">
+      {{ csrf_campo() }}
+      <input type="hidden" name="voltar" value="aluno">
+      <select name="forma_pagamento">{% for f in formas %}<option>{{ f }}</option>{% endfor %}</select>
+      <button type="submit" class="botao pequeno">Receber tudo ({{ total_pendente|moeda }})</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="cartao">
+    <h2>Últimas presenças <a href="{{ url_for('presencas.chamada', turma=aluno.turma or '') }}" style="font-size:13px;font-weight:400">abrir chamada</a></h2>
+    {% if ultimas_presencas %}
+      <p style="margin:0;line-height:2">
+        {% for p in ultimas_presencas %}<span class="etiqueta">{{ p.data|data_br }}</span> {% endfor %}
+      </p>
+    {% else %}
+      <p class="vazio" style="margin:0">Nenhuma presença registrada.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

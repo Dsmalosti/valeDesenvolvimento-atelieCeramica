@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if professor.id else 'Novo' }} professor{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho(('Editar professor' if professor.id else 'Novo professor')) }}
+<div class="cartao">
+  <form method="post" class="formulario">
+    {{ m.campo('nome', 'Nome', professor.nome, obrigatorio=true) }}
+    {{ m.campo('especialidade', 'Especialidade', professor.especialidade, dica='Ex.: torno, modelagem manual, esmaltação') }}
+    {{ m.campo('telefone', 'Telefone', professor.telefone) }}
+    {{ m.campo('email', 'E-mail', professor.email, tipo='email') }}
+    {{ m.campo('valor_hora', 'Valor por hora (R$)', professor.valor_hora, tipo='number', passo='0.01') }}
+    {{ m.check('ativo', 'Professor ativo', professor.ativo) }}
+    {{ m.botoes(url_for('professores.listar')) }}
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Estoque{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Estoque de materiais", url_for('estoque.novo'), "Novo material") }}
+
+<form class="filtros" method="get">
+  <select name="tipo">
+    <option value="">Todos os tipos</option>
+    {% for t in tipos %}<option {% if t == tipo %}selected{% endif %}>{{ t }}</option>{% endfor %}
+  </select>
+  <label style="flex-direction:row;align-items:center;font-size:14px;color:inherit">
+    <input type="checkbox" name="baixo" value="1" {% if so_baixo %}checked{% endif %}> Só abaixo do mínimo
+  </label>
+  <button class="botao secundario">Filtrar</button>
+</form>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Material</th><th>Tipo</th><th class="num">Quantidade</th><th class="num">Mínimo</th><th class="num">Valor em estoque</th><th>Entrada / saída</th><th></th></tr></thead>
+  <tbody>
+  {% for mat in materiais %}
+    <tr class="{{ 'alerta-linha' if mat.abaixo_do_minimo }}">
+      <td>{{ mat.nome }}{% if mat.abaixo_do_minimo %} <span class="etiqueta amarela">repor</span>{% endif %}</td>
+      <td>{{ mat.tipo }}</td>
+      <td class="num">{{ mat.quantidade|numero(3) }} {{ mat.unidade }}</td>
+      <td class="num">{{ mat.estoque_minimo|numero(3) }} {{ mat.unidade }}</td>
+      <td class="num">{{ mat.valor_em_estoque|moeda }}</td>
+      <td>
+        <form method="post" action="{{ url_for('estoque.movimentar', id=mat.id) }}" class="inline">
+          {{ csrf_campo() }}
+          <input type="number" step="0.001" min="0" name="quantidade" style="width:90px;padding:5px;border:1px solid var(--borda);border-radius:6px" required>
+          <button class="botao pequeno" name="operacao" value="entrada" title="Entrada">+</button>
+          <button class="botao pequeno secundario" name="operacao" value="saida" title="Saída">−</button>
+        </form>
+      </td>
+      <td class="acoes">
+        <a href="{{ url_for('estoque.editar', id=mat.id) }}">Editar</a>
+        {{ m.excluir(url_for('estoque.excluir', id=mat.id), 'Excluir o material ' ~ mat.nome ~ '?') }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="vazio">Nenhum material encontrado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

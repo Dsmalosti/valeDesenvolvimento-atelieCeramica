@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if despesa.id else 'Nova' }} despesa{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho('Editar despesa' if despesa.id else 'Nova despesa') }}
+<div class="cartao">
+  <form method="post" class="formulario" id="form-despesa">
+    {{ m.selecao('categoria', 'Categoria', categorias, despesa.categoria) }}
+    {{ m.campo('descricao', 'Descrição', despesa.descricao, dica='Ex.: Aluguel novembro, Conta de luz') }}
+    {{ m.campo('valor', 'Valor (R$)', despesa.valor, tipo='number', passo='0.01', obrigatorio=true) }}
+    {{ m.campo('vencimento', 'Vencimento / data da compra', despesa.vencimento, tipo='date', obrigatorio=true) }}
+    {{ m.campo('fornecedor', 'Fornecedor', despesa.fornecedor) }}
+
+    <div style="display:contents">
+      <h3 class="secao-titulo">Compra de material</h3>
+      <label class="campo">
+        <span>Material</span>
+        <select name="material_id" id="material">
+          <option value="">Nenhum</option>
+          {% for mat in materiais %}
+            <option value="{{ mat.id }}" data-unidade="{{ mat.unidade }}" {% if mat.id == despesa.material_id %}selected{% endif %}>
+              {{ mat.nome }} ({{ mat.quantidade|numero(3) }} {{ mat.unidade }} em estoque)
+            </option>
+          {% endfor %}
+        </select>
+        <small>Não está na lista? Cadastre em <a href="{{ url_for('estoque.novo') }}">Estoque</a>.</small>
+      </label>
+      <label class="campo">
+        <span>Quantidade comprada (<span id="unidade">un</span>)</span>
+        <input type="number" name="quantidade" step="0.001" min="0" value="{{ despesa.quantidade if despesa.quantidade is not none else '' }}">
+        <small id="custo-un"></small>
+      </label>
+      {{ m.check('dar_entrada', 'Dar entrada no estoque', despesa.entrou_estoque or not despesa.id) }}
+    </div>
+
+    <h3 class="secao-titulo">Pagamento</h3>
+    {{ m.check('ja_paga', 'Já está paga', despesa.paga) }}
+    {{ m.campo('data_pagamento', 'Data do pagamento', despesa.data_pagamento or hoje, tipo='date') }}
+    {{ m.selecao('forma_pagamento', 'Forma de pagamento', formas, despesa.forma_pagamento or 'Pix') }}
+    {{ m.area('observacoes', 'Observações', despesa.observacoes) }}
+    {{ m.botoes(url_for('despesas.listar')) }}
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const f = document.getElementById('form-despesa');
+  const campo = n => f.querySelector(`[name=${n}]`);
+  const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  function atualizar() {
+    const material = campo('material_id');
+    const op = material.selectedOptions[0];
+    document.getElementById('unidade').textContent = op.dataset.unidade || 'un';
+    const valor = parseFloat(campo('valor').value) || 0, qtd = parseFloat(campo('quantidade').value) || 0;
+    document.getElementById('custo-un').textContent =
+      material.value && qtd ? `Custo por ${op.dataset.unidade}: ${brl(valor / qtd)} (vira o novo custo do material)` : '';
+    const paga = campo('ja_paga').checked;
+    campo('data_pagamento').closest('.campo').style.display = paga ? '' : 'none';
+    campo('forma_pagamento').closest('.campo').style.display = paga ? '' : 'none';
+  }
+  f.addEventListener('input', atualizar);
+  f.addEventListener('change', atualizar);
+  atualizar();
+</script>
+{% endblock %}

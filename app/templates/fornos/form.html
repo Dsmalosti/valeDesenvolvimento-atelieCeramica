@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if forno.id else 'Novo' }} forno{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho(('Editar forno' if forno.id else 'Novo forno')) }}
+<div class="cartao">
+  <form method="post" class="formulario">
+    {{ m.campo('nome', 'Nome', forno.nome, obrigatorio=true, dica='Ex.: Forno grande, Forno de teste') }}
+    {{ m.selecao('tipo', 'Tipo', tipos, forno.tipo) }}
+    {{ m.campo('volume_m3', 'Volume útil (m³)', forno.volume_m3, tipo='number', passo='0.0001', dica='Usado para calcular a ocupação e o custo por m³') }}
+    {{ m.campo('potencia_kw', 'Potência (kW)', forno.potencia_kw, tipo='number', passo='0.01') }}
+    {{ m.campo('temperatura_max', 'Temperatura máxima (°C)', forno.temperatura_max, tipo='number', passo='1') }}
+    {{ m.check('ativo', 'Forno ativo', forno.ativo) }}
+    {{ m.area('observacoes', 'Observações', forno.observacoes) }}
+    {{ m.botoes(url_for('fornos.listar')) }}
+  </form>
+</div>
+{% endblock %}

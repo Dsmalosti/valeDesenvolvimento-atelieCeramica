@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Esmaltes{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Receitas de esmaltes", url_for('esmaltes.novo'), "Nova receita") }}
+
+<form class="filtros" method="get">
+  <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome ou cor">
+  <button class="botao secundario">Buscar</button>
+</form>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Nome</th><th>Cor</th><th>Cone / Temp.</th><th>Atmosfera</th><th>Acabamento</th><th class="num">Ingredientes</th><th></th></tr></thead>
+  <tbody>
+  {% for e in esmaltes %}
+    <tr>
+      <td><a href="{{ url_for('esmaltes.detalhe', id=e.id) }}">{{ e.nome }}</a></td>
+      <td>{{ e.cor or '-' }}</td>
+      <td>{{ ('cone ' ~ e.cone) if e.cone else '' }}{{ ' · ' if e.cone and e.temperatura }}{{ (e.temperatura ~ ' °C') if e.temperatura else '' }}{{ '-' if not e.cone and not e.temperatura }}</td>
+      <td>{{ e.atmosfera or '-' }}</td>
+      <td>{{ e.acabamento or '-' }}</td>
+      <td class="num">{{ e.ingredientes|length }}</td>
+      <td class="acoes">
+        <a href="{{ url_for('esmaltes.editar', id=e.id) }}">Editar</a>
+        {{ m.excluir(url_for('esmaltes.excluir', id=e.id), 'Excluir a receita ' ~ e.nome ~ '?') }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="vazio">Nenhuma receita cadastrada.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

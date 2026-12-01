@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Clientes{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Clientes", url_for('clientes.novo'), "Novo cliente") }}
+
+<form class="filtros" method="get">
+  <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome, e-mail ou telefone">
+  <button class="botao secundario">Buscar</button>
+</form>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for c in clientes %}
+    <tr>
+      <td>{{ c.nome }}</td>
+      <td>{{ c.telefone or '-' }}</td>
+      <td>{{ c.email or '-' }}</td>
+      <td>{{ m.status(c.ativo) }}</td>
+      <td class="acoes">
+        <a href="{{ url_for('clientes.editar', id=c.id) }}">Editar</a>
+        {{ m.excluir(url_for('clientes.excluir', id=c.id), 'Excluir o cliente ' ~ c.nome ~ '?') }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="vazio">Nenhum cliente cadastrado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

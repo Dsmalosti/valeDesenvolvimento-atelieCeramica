@@ -1,0 +1,66 @@
+{# Componentes reutilizados nos formulários e listagens #}
+
+{% macro valor(v) -%}{{ '' if v is none else v }}{%- endmacro %}
+
+{% macro campo(nome, label, v=None, tipo='text', obrigatorio=false, passo=None, dica=None) %}
+<label class="campo">
+  <span>{{ label }}{% if obrigatorio %} *{% endif %}</span>
+  <input type="{{ tipo }}" name="{{ nome }}" value="{{ valor(v) }}"
+         {% if passo %}step="{{ passo }}"{% endif %} {% if obrigatorio %}required{% endif %}>
+  {% if dica %}<small>{{ dica }}</small>{% endif %}
+</label>
+{% endmacro %}
+
+{% macro area(nome, label, v=None) %}
+<label class="campo largo">
+  <span>{{ label }}</span>
+  <textarea name="{{ nome }}" rows="3">{{ valor(v) }}</textarea>
+</label>
+{% endmacro %}
+
+{# opcoes: lista de textos ou de pares (valor, rótulo) #}
+{% macro selecao(nome, label, opcoes, v=None, vazio=None, obrigatorio=false) %}
+<label class="campo">
+  <span>{{ label }}{% if obrigatorio %} *{% endif %}</span>
+  <select name="{{ nome }}" {% if obrigatorio %}required{% endif %}>
+    {% if vazio is not none %}<option value="">{{ vazio }}</option>{% endif %}
+    {% for opcao in opcoes %}
+      {% if opcao is string %}{% set val, rot = opcao, opcao %}{% else %}{% set val, rot = opcao[0], opcao[1] %}{% endif %}
+      <option value="{{ val }}" {% if v is not none and val|string == v|string %}selected{% endif %}>{{ rot }}</option>
+    {% endfor %}
+  </select>
+</label>
+{% endmacro %}
+
+{% macro check(nome, label, marcado) %}
+<label class="campo check">
+  <input type="checkbox" name="{{ nome }}" {% if marcado %}checked{% endif %}>
+  <span>{{ label }}</span>
+</label>
+{% endmacro %}
+
+{% macro botoes(voltar) %}
+{{ csrf_campo() }}
+<div class="acoes-form">
+  <button type="submit" class="botao">Salvar</button>
+  <a href="{{ voltar }}" class="botao secundario">Cancelar</a>
+</div>
+{% endmacro %}
+
+{% macro excluir(url, mensagem='Tem certeza que deseja excluir?') %}
+<form method="post" action="{{ url }}" class="inline" onsubmit="return confirm('{{ mensagem }}')">
+  {{ csrf_campo() }}
+  <button type="submit" class="link perigo">Excluir</button>
+</form>
+{% endmacro %}
+
+{% macro status(ativo) %}
+<span class="etiqueta {{ 'verde' if ativo else 'cinza' }}">{{ 'Ativo' if ativo else 'Inativo' }}</span>
+{% endmacro %}
+
+{% macro cabecalho(titulo, url_novo=None, texto_novo='Novo') %}
+<header class="topo">
+  <h1>{{ titulo }}</h1>
+  {% if url_novo %}<a href="{{ url_novo }}" class="botao">+ {{ texto_novo }}</a>{% endif %}
+</header>
+{% endmacro %}

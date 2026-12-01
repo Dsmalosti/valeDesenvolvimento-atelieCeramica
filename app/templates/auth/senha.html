@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Alterar senha{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Alterar minha senha") }}
+<div class="cartao" style="max-width:520px">
+  <form method="post" class="formulario">
+    <label class="campo largo">
+      <span>Senha atual *</span>
+      <input type="password" name="senha_atual" required autocomplete="current-password">
+    </label>
+    <label class="campo largo">
+      <span>Nova senha *</span>
+      <input type="password" name="nova_senha" required minlength="8" autocomplete="new-password">
+      <small>Mínimo de 8 caracteres</small>
+    </label>
+    <label class="campo largo">
+      <span>Confirme a nova senha *</span>
+      <input type="password" name="confirmacao" required minlength="8" autocomplete="new-password">
+    </label>
+    {{ m.botoes(url_for('main.painel')) }}
+  </form>
+</div>
+{% endblock %}

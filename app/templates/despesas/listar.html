@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Despesas{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>Despesas de {{ competencia.strftime('%m/%Y') }}</h1>
+  <div class="acoes">
+    <a href="{{ url_for('despesas.nova', categoria='Material') }}" class="botao secundario">+ Compra de material</a>
+    <a href="{{ url_for('despesas.nova') }}" class="botao">+ Nova despesa</a>
+  </div>
+</header>
+
+<form class="filtros" method="get">
+  <label>Mês<input type="month" name="mes" value="{{ competencia.strftime('%Y-%m') }}"></label>
+  <label>Categoria
+    <select name="categoria">
+      <option value="">Todas</option>
+      {% for c in categorias %}<option {% if c == categoria %}selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Situação
+    <select name="status">
+      <option value="">Todas</option>
+      {% for s in status_lista %}<option {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="botao secundario">Filtrar</button>
+</form>
+
+<section class="grade">
+  <div class="indicador"><span>Total</span><strong>{{ total|moeda }}</strong><small>{{ despesas|length }} conta(s)</small></div>
+  <div class="indicador"><span>Pago</span><strong>{{ pago|moeda }}</strong></div>
+  <div class="indicador"><span>A pagar</span><strong>{{ a_pagar|moeda }}</strong></div>
+  <div class="indicador"><span>Atrasado</span><strong>{{ atrasado|moeda }}</strong><small>inclui meses anteriores</small></div>
+</section>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Vencimento</th><th>Descrição</th><th>Categoria</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead>
+  <tbody>
+  {% for d in despesas %}
+    {% set cor = {'Paga': 'verde', 'Atrasada': 'vermelha', 'A pagar': 'amarela'}[d.status] %}
+    <tr class="{{ 'alerta-linha' if d.atrasada }}">
+      <td>{{ d.vencimento|data_br }}</td>
+      <td>
+        {{ d.descricao }}
+        {% if d.fornecedor %}<small style="color:var(--suave)"> · {{ d.fornecedor }}</small>{% endif %}
+        {% if d.entrou_estoque %}<br><small><span class="etiqueta">+{{ d.quantidade|numero(3) }} {{ d.material.unidade }} no estoque</span></small>{% endif %}
+      </td>
+      <td>{{ d.categoria }}</td>
+      <td class="num">{{ d.valor|moeda }}</td>
+      <td>
+        <span class="etiqueta {{ cor }}">{{ d.status }}{% if d.paga %} {{ d.data_pagamento|data_br }}{% endif %}</span>
+      </td>
+      <td class="acoes">
+        {% if d.paga %}
+          <form method="post" action="{{ url_for('despesas.estornar', id=d.id) }}" class="inline">
+            {{ csrf_campo() }}<button type="submit" class="link">Desfazer pagamento</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('despesas.pagar', id=d.id) }}" class="inline">
+            {{ csrf_campo() }}
+            <select name="forma_pagamento" style="padding:4px;border:1px solid var(--borda);border-radius:6px">
+              {% for f in formas %}<option>{{ f }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="botao pequeno">Pagar</button>
+          </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('despesas.repetir_proximo_mes', id=d.id) }}" class="inline" title="Lançar a mesma conta no mês seguinte">
+          {{ csrf_campo() }}<button type="submit" class="link">Repetir</button>
+        </form>
+        <a href="{{ url_for('despesas.editar', id=d.id) }}">Editar</a>
+        {{ m.excluir(url_for('despesas.excluir', id=d.id), 'Excluir esta despesa?' ~ (' A entrada no estoque será desfeita.' if d.entrou_estoque else '')) }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="vazio">Nenhuma despesa neste mês.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p style="color:var(--suave);font-size:13px">
+  Contas fixas (aluguel, internet...): lance uma vez e use <strong>Repetir</strong> para criar a do mês seguinte.
+</p>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if mensalidade.id else 'Lançar' }} mensalidade{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho(('Editar mensalidade' if mensalidade.id else 'Lançar mensalidade') ~ ' · ' ~ competencia.strftime('%m/%Y')) }}
+<div class="cartao">
+  {% if not mensalidade.id %}
+  <form method="get" class="filtros">
+    <input type="hidden" name="voltar" value="{{ request.args.get('voltar', '') }}">
+    <label>Aluno
+      <select name="aluno_id" onchange="this.form.submit()">
+        <option value="">Selecione</option>
+        {% for a in alunos %}<option value="{{ a.id }}" {% if a.id == mensalidade.aluno_id %}selected{% endif %}>{{ a.nome }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Mês de referência<input type="month" name="mes" value="{{ competencia.strftime('%Y-%m') }}" onchange="this.form.submit()"></label>
+  </form>
+  {% endif %}
+
+  <form method="post" class="formulario">
+    <input type="hidden" name="voltar" value="{{ request.args.get('voltar', '') }}">
+    {% if mensalidade.id %}
+      <div class="campo"><span>Aluno</span><strong>{{ mensalidade.aluno.nome }}</strong></div>
+    {% else %}
+      <input type="hidden" name="aluno_id" value="{{ mensalidade.aluno_id or '' }}">
+      <input type="hidden" name="mes" value="{{ competencia.strftime('%Y-%m') }}">
+    {% endif %}
+    {{ m.campo('valor', 'Valor (R$)', mensalidade.valor, tipo='number', passo='0.01', obrigatorio=true) }}
+    {{ m.campo('vencimento', 'Vencimento', mensalidade.vencimento, tipo='date', obrigatorio=true) }}
+    {{ m.area('observacoes', 'Observações', mensalidade.observacoes) }}
+    {{ m.botoes(url_for('mensalidades.listar', mes=competencia.strftime('%Y-%m'))) }}
+  </form>
+</div>
+{% endblock %}

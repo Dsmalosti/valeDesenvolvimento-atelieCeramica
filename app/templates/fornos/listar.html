@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Fornos{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Fornos", url_for('fornos.novo'), "Novo forno") }}
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Nome</th><th>Tipo</th><th class="num">Volume útil</th><th class="num">Potência</th><th class="num">Temp. máx.</th><th class="num">Fornadas</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for f in fornos %}
+    <tr>
+      <td>{{ f.nome }}</td>
+      <td>{{ f.tipo }}</td>
+      <td class="num">{{ (f.volume_m3|numero(4) ~ ' m³') if f.volume_m3 else '-' }}</td>
+      <td class="num">{{ (f.potencia_kw|numero ~ ' kW') if f.potencia_kw else '-' }}</td>
+      <td class="num">{{ (f.temperatura_max ~ ' °C') if f.temperatura_max else '-' }}</td>
+      <td class="num">{{ f.fornadas.count() }}</td>
+      <td>{{ m.status(f.ativo) }}</td>
+      <td class="acoes">
+        <a href="{{ url_for('fornos.editar', id=f.id) }}">Editar</a>
+        {{ m.excluir(url_for('fornos.excluir', id=f.id), 'Excluir o forno ' ~ f.nome ~ '?') }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="vazio">Nenhum forno cadastrado. Cadastre o forno antes de registrar as fornadas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

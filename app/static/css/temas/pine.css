@@ -1,0 +1,36 @@
+/* Tema "pine": Skeleton Cream #FDFDFD, Deep Black #060606 e Pine Green #016030 (estilo editorial).
+   Para usar: TEMA=pine no .env. Contrastes: creme/pine 7,6:1 · preto/creme 19,9:1 · pine sobre preto só como fundo. */
+:root {
+  --primaria: #060606;        /* títulos e textos fortes */
+  --primaria-hover: #1A1A1A;
+  --dourado: #016030;         /* nome antigo do "destaque": aqui é o pine */
+  --vermelho-marca: #016030;
+  --acao: #016030;            /* botões principais (texto creme 7,6:1) */
+  --acao-hover: #014A25;
+  --dourado-escuro: #016030;  /* links sobre fundo claro (7,6:1) */
+  --creme: #FDFDFD;           /* fundo das páginas: skeleton cream */
+  --areia: #F1F1EE;           /* cabeçalho de tabela, etiquetas */
+  --borda: #E6E6E2;
+  --texto: #060606;
+  --suave: #5C5C5C;           /* texto secundário (6,6:1) */
+  --verde: #016030;           /* estado pago/ok */
+  --vermelho: #B3261E;        /* erro/atraso (cor de aviso, fora da paleta) */
+  --amarelo: #7A5600;
+  --barro: var(--dourado-escuro);
+  --foco: 0 0 0 3px rgba(1, 96, 48, .35);
+  --foco-borda: #016030;
+
+  /* menu lateral */
+  --menu-fundo: #060606;
+  --menu-texto: #D4D4D4;
+  --menu-grupo: #8C8C8C;
+  --menu-ativo-fundo: #016030;
+  --menu-ativo-texto: #FDFDFD;
+  --menu-destaque: #FDFDFD;
+  --menu-destaque-fundo: rgba(1, 96, 48, .55);
+
+  /* tela de login */
+  --login-fundo: #060606;
+  --login-brilho-1: rgba(1, 96, 48, .30);
+  --login-brilho-2: rgba(1, 96, 48, .22);
+}
