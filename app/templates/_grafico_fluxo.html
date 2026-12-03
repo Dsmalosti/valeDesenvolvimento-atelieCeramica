@@ -1,0 +1,40 @@
+{# Barras lado a lado: entradas x saídas por mês. Espera: grafico (services.financeiro.grafico_fluxo). #}
+{% if grafico.vazio %}
+  <p class="vazio" style="margin:0">Ainda não há entradas nem saídas no período.</p>
+{% else %}
+  {% set n = grafico.barras|length %}
+  {% set esq, larg_util = 64, 640 %}
+  {% set passo_x = larg_util / n %}
+  {% set larg = [passo_x * 0.3, 18]|min %}
+  {% macro barra(x, h, cor) -%}
+    {% if h > 4 %}
+      <path fill="{{ cor }}" d="M{{ x }},{{ grafico.altura }} V{{ grafico.altura - h + 4 }} Q{{ x }},{{ grafico.altura - h }} {{ x + 4 }},{{ grafico.altura - h }} H{{ x + larg - 4 }} Q{{ x + larg }},{{ grafico.altura - h }} {{ x + larg }},{{ grafico.altura - h + 4 }} V{{ grafico.altura }} Z"/>
+    {% elif h > 0 %}
+      <rect x="{{ x }}" y="{{ grafico.altura - h }}" width="{{ larg }}" height="{{ h }}" fill="{{ cor }}"/>
+    {% endif %}
+  {%- endmacro %}
+  <div class="grafico" data-grafico>
+    <ul class="legenda">
+      <li><span class="amostra" style="background:var(--serie-1)"></span>Entradas (recebido)</li>
+      <li><span class="amostra" style="background:var(--serie-2)"></span>Saídas (despesas pagas)</li>
+    </ul>
+    <svg viewBox="0 0 {{ esq + larg_util + 8 }} {{ grafico.altura + 28 }}" role="img"
+         aria-label="Entradas e saídas por mês. Os valores estão na tabela abaixo.">
+      {% for linha in grafico.escala %}
+        <line x1="{{ esq }}" x2="{{ esq + larg_util }}" y1="{{ linha.y }}" y2="{{ linha.y }}" class="grade-linha {{ 'base' if loop.first }}"/>
+        <text x="{{ esq - 8 }}" y="{{ linha.y + 4 }}" text-anchor="end" class="eixo">{{ linha.valor|moeda|replace(',00', '') }}</text>
+      {% endfor %}
+      {% for b in grafico.barras %}
+        {% set x0 = esq + passo_x * loop.index0 + passo_x / 2 - larg - 1 %}
+        <g class="barra" data-rotulo="{{ b.rotulo }}" data-total="saldo {{ b.saldo|moeda }}"
+           data-detalhe="Entradas: {{ b.entradas|moeda }}|Saídas: {{ b.saidas|moeda }}">
+          <rect x="{{ esq + passo_x * loop.index0 }}" y="0" width="{{ passo_x }}" height="{{ grafico.altura }}" class="alvo"/>
+          {{ barra(x0, b.he, 'var(--serie-1)') }}
+          {{ barra(x0 + larg + 2, b.hs, 'var(--serie-2)') }}
+          <text x="{{ esq + passo_x * loop.index0 + passo_x / 2 }}" y="{{ grafico.altura + 18 }}" text-anchor="middle" class="eixo">{{ b.rotulo }}</text>
+        </g>
+      {% endfor %}
+    </svg>
+    <div class="dica-grafico" hidden></div>
+  </div>
+{% endif %}

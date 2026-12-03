@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block titulo %}Estoque e compras{% endblock %}
+{% block conteudo %}
+{% include "financeiro/_cabecalho.html" %}
+
+<section class="grade">
+  <div class="indicador"><span>Materiais em estoque</span><strong>{{ e.valor_materiais|moeda }}</strong>
+    <small>{{ e.qtd_materiais }} material(is), pelo custo de compra</small></div>
+  <div class="indicador"><span>Peças prontas (catálogo)</span><strong>{{ e.catalogo_preco|moeda }}</strong>
+    <small>{{ e.catalogo_pecas }} peça(s) a preço de venda · custo {{ e.catalogo_custo|moeda }}</small></div>
+  <div class="indicador"><span>Compras de material no período</span><strong>{{ e.compras_total|moeda }}</strong>
+    <small>{{ ('+ ' ~ e.compras_abertas|moeda ~ ' a pagar') if e.compras_abertas else 'nenhuma compra em aberto' }}</small></div>
+  <div class="indicador"><span>Para repor o mínimo</span><strong class="{{ 'negativo' if e.repor }}">{{ e.custo_repor|moeda }}</strong>
+    <small>{{ e.repor|length }} material(is) abaixo do mínimo</small></div>
+</section>
+
+<div class="grade-2">
+  <div class="cartao">
+    <h2>Valor em estoque por tipo <a href="{{ url_for('estoque.listar') }}" style="font-size:13px;font-weight:400">ver estoque</a></h2>
+    <table>
+      <thead><tr><th>Tipo</th><th class="num">Itens</th><th class="num">Valor</th><th class="num">%</th></tr></thead>
+      <tbody>
+      {% for t in e.por_tipo %}
+        <tr>
+          <td><a href="{{ url_for('estoque.listar', tipo=t.tipo) }}">{{ t.tipo }}</a></td>
+          <td class="num">{{ t.itens }}</td>
+          <td class="num">{{ t.valor|moeda }}</td>
+          <td class="num" style="color:var(--suave)">{{ ((t.valor / e.valor_materiais * 100)|numero(0) ~ '%') if e.valor_materiais else '-' }}</td>
+        </tr>
+      {% else %}
+        <tr><td class="vazio">Nenhum material cadastrado.</td></tr>
+      {% endfor %}
+      </tbody>
+      {% if e.por_tipo %}<tfoot><tr><th>Total</th><th></th><th class="num">{{ e.valor_materiais|moeda }}</th><th></th></tr></tfoot>{% endif %}
+    </table>
+  </div>
+
+  <div class="cartao">
+    <h2>Materiais para repor</h2>
+    <table>
+      <thead><tr><th>Material</th><th class="num">Tem</th><th class="num">Faltam</th><th class="num">Custo estimado</th></tr></thead>
+      <tbody>
+      {% for r in e.repor %}
+        <tr>
+          <td>{{ r.material.nome }}</td>
+          <td class="num">{{ r.material.quantidade|numero(3) }} {{ r.material.unidade }}</td>
+          <td class="num">{{ r.falta|numero(3) }} {{ r.material.unidade }}</td>
+          <td class="num">{{ r.custo|moeda }}</td>
+        </tr>
+      {% else %}
+        <tr><td class="vazio">Estoque em dia: nada abaixo do mínimo.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if e.repor %}
+      <p style="margin:12px 0 0"><a href="{{ url_for('despesas.nova', categoria='Material') }}" class="botao pequeno">+ Lançar compra de material</a></p>
+    {% endif %}
+  </div>
+
+  <div class="cartao">
+    <h2>Compras de material por mês</h2>
+    <table>
+      <tbody>
+      {% for c in e.compras_mes|reverse %}
+        <tr><td>{{ c.rotulo }}</td><td class="num">{{ c.valor|moeda if c.valor else '-' }}</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr><th>Total</th><th class="num">{{ e.compras_total|moeda }}</th></tr></tfoot>
+    </table>
+    <p style="color:var(--suave);font-size:13px;margin:12px 0 0">
+      Despesas pagas da categoria <em>Material</em> ou ligadas a um material do estoque.
+      {% if e.consumos_material %}No mesmo período, {{ e.consumos_material|moeda }} em material foram cobrados dos alunos (consumos).{% endif %}
+    </p>
+  </div>
+
+  <div class="cartao">
+    <h2>Últimas compras</h2>
+    <table>
+      <tbody>
+      {% for d in e.compras_lista %}
+        <tr>
+          <td style="white-space:nowrap">{{ d.data_pagamento|data_br }}</td>
+          <td>{{ d.descricao }}{% if d.entrou_estoque %} <small style="color:var(--suave)">+{{ d.quantidade|numero(3) }} {{ d.material.unidade }}</small>{% endif %}</td>
+          <td class="num">{{ d.valor|moeda }}</td>
+        </tr>
+      {% else %}
+        <tr><td class="vazio">Nenhuma compra de material no período.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="cartao">
+  <h2>Peças prontas no catálogo <a href="{{ url_for('produtos.listar') }}" style="font-size:13px;font-weight:400">ver catálogo</a></h2>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr><th>Produto</th><th class="num">Em estoque</th><th class="num">Custo total</th><th class="num">Valor de venda</th><th class="num">Margem</th></tr></thead>
+    <tbody>
+    {% for p in e.produtos if p.quantidade %}
+      <tr>
+        <td>{{ p.nome }}</td>
+        <td class="num">{{ p.quantidade }}</td>
+        <td class="num">{{ ((p.custo or 0) * p.quantidade)|moeda }}</td>
+        <td class="num">{{ ((p.preco or 0) * p.quantidade)|moeda }}</td>
+        <td class="num">{{ (p.margem|numero(0) ~ '%') if p.margem is not none else '-' }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="vazio">Nenhuma peça em estoque no catálogo.</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th>Total</th><th class="num">{{ e.catalogo_pecas }}</th><th class="num">{{ e.catalogo_custo|moeda }}</th><th class="num">{{ e.catalogo_preco|moeda }}</th>
+      <th class="num">{{ (e.catalogo_margem|numero(0) ~ '%') if e.catalogo_margem is not none else '-' }}</th></tr></tfoot>
+  </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{# Cabeçalho das abas do financeiro: título, período e navegação entre Resumo / Fluxo de caixa / Estoque e compras #}
+{% set abas = [('resumo', 'financeiro.resumo', 'Resumo'), ('fluxo', 'financeiro.fluxo', 'Fluxo de caixa'), ('estoque', 'financeiro.estoque', 'Estoque e compras')] %}
+<header class="topo">
+  <h1>Financeiro</h1>
+  <form method="get" class="filtros" style="margin:0">
+    <label>Período
+      <select name="meses" onchange="this.form.submit()">
+        {% for p in periodos %}<option value="{{ p }}" {% if p == meses %}selected{% endif %}>Últimos {{ p }} meses</option>{% endfor %}
+      </select>
+    </label>
+  </form>
+</header>
+<nav class="abas" aria-label="Seções do financeiro">
+  {% for chave, endpoint, rotulo in abas %}
+    <a href="{{ url_for(endpoint, meses=meses) }}" class="{{ 'ativa' if aba == chave }}" {% if aba == chave %}aria-current="page"{% endif %}>{{ rotulo }}</a>
+  {% endfor %}
+</nav>

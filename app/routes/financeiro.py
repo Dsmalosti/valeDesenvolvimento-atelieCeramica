@@ -6,8 +6,12 @@ from ..services.financeiro import (
     a_pagar,
     a_receber,
     despesas_por_categoria,
+    fluxo_caixa,
     grafico,
+    grafico_fluxo,
+    previsao,
     receitas_por_mes,
+    resumo_estoque,
     totais,
 )
 
@@ -23,14 +27,18 @@ def somente_admin():
     return None
 
 
+def _meses():
+    meses = request.args.get("meses", 12, type=int)
+    return meses if meses in PERIODOS else 12
+
+
 @bp.route("/")
 def resumo():
-    meses = request.args.get("meses", 12, type=int)
-    if meses not in PERIODOS:
-        meses = 12
+    meses = _meses()
     linhas = receitas_por_mes(meses)
     return render_template(
         "financeiro/resumo.html",
+        aba="resumo",
         linhas=linhas,
         totais=totais(linhas),
         receber=a_receber(),
@@ -38,6 +46,36 @@ def resumo():
         por_categoria=despesas_por_categoria(linhas),
         grafico=grafico(linhas),
         fontes=FONTES,
+        meses=meses,
+        periodos=PERIODOS,
+    )
+
+
+@bp.route("/fluxo")
+def fluxo():
+    meses = _meses()
+    linhas = receitas_por_mes(meses)
+    fluxo_meses = fluxo_caixa(linhas)
+    return render_template(
+        "financeiro/fluxo.html",
+        aba="fluxo",
+        fluxo=fluxo_meses,
+        totais=totais(linhas),
+        previsao=previsao(30),
+        grafico=grafico_fluxo(fluxo_meses),
+        meses=meses,
+        periodos=PERIODOS,
+    )
+
+
+@bp.route("/estoque")
+def estoque():
+    meses = _meses()
+    linhas = receitas_por_mes(meses)
+    return render_template(
+        "financeiro/estoque.html",
+        aba="estoque",
+        e=resumo_estoque(linhas),
         meses=meses,
         periodos=PERIODOS,
     )

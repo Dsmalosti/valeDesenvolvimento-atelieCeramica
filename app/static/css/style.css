@@ -269,3 +269,27 @@ body.pagina-login::after {   /* brilho vermelho da tinta no canto */
 .auth__olho:hover { background: var(--creme); color: var(--primaria); }
 .auth__olho .icone { width: 19px; height: 19px; }
 .auth__foot { text-align: center; color: var(--menu-grupo); font-size: 12.5px; margin: 4px 0 0; }
+
+/* Abas (financeiro) */
+.abas { display: flex; gap: 4px; border-bottom: 1px solid var(--borda); margin: -6px 0 22px; overflow-x: auto; }
+.abas a {
+  padding: 10px 16px; color: var(--suave); font-weight: 600; font-size: 14px; white-space: nowrap;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.abas a:hover { color: var(--primaria); text-decoration: none; }
+.abas a.ativa { color: var(--primaria); border-bottom-color: var(--acao); }
+
+/* valores positivos/negativos */
+.positivo { color: var(--verde); }
+.negativo { color: var(--vermelho); }
+
+/* mini indicadores dentro de um cartão (resumo financeiro do painel) */
+.mini-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; }
+.mini-grade > div { padding: 4px 18px; border-left: 1px solid var(--borda); }
+.mini-grade > div:first-child { border-left: 0; padding-left: 0; }
+.mini-grade span { display: block; font-size: 12.5px; color: var(--suave); }
+.mini-grade strong { display: block; font-family: var(--fonte-titulo); font-size: 19px; margin-top: 4px; color: var(--primaria); }
+.mini-grade strong.positivo { color: var(--verde); }
+.mini-grade strong.negativo { color: var(--vermelho); }
+.mini-grade small { font-size: 12px; }
+@media (max-width: 800px) { .mini-grade > div { border-left: 0; padding: 8px 0; } }

@@ -18,6 +18,24 @@
     <small>{{ total_produtos }} produtos ativos no catálogo</small></div>
 </section>
 
+{% if financas is defined %}
+<div class="cartao">
+  <h2>Resumo financeiro de {{ hoje.strftime('%m/%Y') }}
+    <a href="{{ url_for('financeiro.resumo') }}" style="font-size:13px;font-weight:400">ver financeiro</a> ·
+    <a href="{{ url_for('financeiro.fluxo') }}" style="font-size:13px;font-weight:400">fluxo de caixa</a></h2>
+  <div class="mini-grade">
+    <div><span>Recebido no mês</span><strong>{{ financas.recebido|moeda }}</strong></div>
+    <div><span>Despesas pagas</span><strong>{{ financas.despesas|moeda }}</strong></div>
+    <div><span>Resultado do mês</span><strong class="{{ 'negativo' if financas.resultado < 0 else 'positivo' }}">{{ financas.resultado|moeda }}</strong></div>
+    <div><span>A receber</span><strong>{{ financas.a_receber|moeda }}</strong></div>
+    <div><span>A pagar</span><strong>{{ financas.a_pagar|moeda }}</strong>
+      {% if financas.a_pagar_atrasado %}<small class="negativo">{{ financas.a_pagar_atrasado|moeda }} atrasado</small>{% endif %}</div>
+    <div><span>Estoque de materiais</span><strong>{{ financas.estoque|moeda }}</strong>
+      <small><a href="{{ url_for('financeiro.estoque') }}">estoque e compras</a></small></div>
+  </div>
+</div>
+{% endif %}
+
 {% if grafico is defined %}
 <div class="cartao">
   <h2>Receita dos últimos 6 meses <a href="{{ url_for('financeiro.resumo') }}" style="font-size:13px;font-weight:400">ver financeiro</a></h2>

@@ -1,16 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Financeiro{% endblock %}
 {% block conteudo %}
-<header class="topo">
-  <h1>Financeiro</h1>
-  <form method="get" class="filtros" style="margin:0">
-    <label>Período
-      <select name="meses" onchange="this.form.submit()">
-        {% for p in periodos %}<option value="{{ p }}" {% if p == meses %}selected{% endif %}>Últimos {{ p }} meses</option>{% endfor %}
-      </select>
-    </label>
-  </form>
-</header>
+{% include "financeiro/_cabecalho.html" %}
 
 <section class="grade">
   <div class="indicador"><span>Recebido no período</span><strong>{{ totais.total|moeda }}</strong>

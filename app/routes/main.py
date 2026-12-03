@@ -1,7 +1,7 @@
 from flask import Blueprint, current_app, jsonify, render_template, url_for
 from flask_login import current_user
 
-from ..services.financeiro import FONTES, grafico, receitas_por_mes
+from ..services.financeiro import FONTES, grafico, receitas_por_mes, resumo_mes
 from ..services.relatorios import resumo_painel
 
 bp = Blueprint("main", __name__)
@@ -36,4 +36,5 @@ def painel():
     if current_user.is_admin:  # gráfico de receitas só para administradores
         contexto["grafico"] = grafico(receitas_por_mes(6), altura=160)
         contexto["fontes"] = FONTES
+        contexto["financas"] = resumo_mes()
     return render_template("main/painel.html", **contexto)

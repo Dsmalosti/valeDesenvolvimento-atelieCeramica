@@ -164,3 +164,157 @@ def grafico(linhas, altura=220):
         barras.append({"rotulo": l["rotulo"], "total": l["total"], "segmentos": segmentos})
     escala = [{"valor": passo * i, "y": altura - (passo * i) / topo * altura} for i in range(int(topo / passo) + 1)]
     return {"vazio": False, "barras": barras, "escala": escala, "altura": altura}
+
+
+# ---------------------------------------------------------------------------------------------
+# Fluxo de caixa
+# ---------------------------------------------------------------------------------------------
+
+def fluxo_caixa(linhas):
+    """Entradas (tudo que foi recebido) e saídas (despesas pagas) por mês, com saldo acumulado no período."""
+    acumulado = ZERO
+    fluxo = []
+    for l in linhas:
+        saldo = l["total"] - l["despesas"]
+        acumulado += saldo
+        fluxo.append({"mes": l["mes"], "rotulo": l["rotulo"], "entradas": l["total"], "saidas": l["despesas"],
+                      "saldo": saldo, "acumulado": acumulado})
+    return fluxo
+
+
+def previsao(dias=30):
+    """O que deve entrar e sair até daqui a `dias` dias (inclui o que já está atrasado)."""
+    from datetime import timedelta
+
+    hoje = date.today()
+    limite = hoje + timedelta(days=dias)
+    entradas, saidas = [], []
+
+    for m in Mensalidade.query.filter(Mensalidade.data_pagamento.is_(None), Mensalidade.vencimento <= limite):
+        entradas.append({"data": m.vencimento, "descricao": f"Mensalidade {m.competencia:%m/%Y} · {m.aluno.nome}",
+                         "valor": Decimal(m.valor), "atrasado": m.vencimento < hoje})
+    for v in Venda.query.filter_by(status="Pendente"):
+        entradas.append({"data": v.data, "descricao": f"Venda #{v.id}" + (f" · {v.cliente.nome}" if v.cliente else ""),
+                         "valor": v.total, "atrasado": False})
+    for c in Consumo.query.filter(Consumo.data_pagamento.is_(None)):
+        entradas.append({"data": c.data, "descricao": f"Consumo · {c.aluno.nome} ({c.descricao})", "valor": c.total, "atrasado": False})
+    for q in QueimaTerceiro.query.filter(QueimaTerceiro.data_pagamento.is_(None), QueimaTerceiro.status != "Cancelada"):
+        entradas.append({"data": q.data_entrega or q.data_entrada, "descricao": f"Queima de terceiros · {q.dono}",
+                         "valor": q.valor, "atrasado": False})
+    for d in Despesa.query.filter(Despesa.data_pagamento.is_(None), Despesa.vencimento <= limite):
+        saidas.append({"data": d.vencimento, "descricao": d.descricao, "valor": Decimal(d.valor), "atrasado": d.vencimento < hoje})
+
+    entradas.sort(key=lambda x: x["data"])
+    saidas.sort(key=lambda x: x["data"])
+    total_entradas = sum((x["valor"] for x in entradas), ZERO)
+    total_saidas = sum((x["valor"] for x in saidas), ZERO)
+    return {"dias": dias, "limite": limite, "entradas": entradas, "saidas": saidas,
+            "total_entradas": total_entradas, "total_saidas": total_saidas, "saldo": total_entradas - total_saidas}
+
+
+def grafico_fluxo(fluxo, altura=200):
+    """Barras lado a lado (entradas x saídas) por mês, em px, para o template desenhar em SVG."""
+    maximo = max([max(f["entradas"], f["saidas"]) for f in fluxo] or [ZERO])
+    if maximo <= 0:
+        return {"vazio": True, "barras": [], "escala": []}
+    bruto = float(maximo) / 4
+    potencia = 10 ** (len(str(int(bruto))) - 1) if bruto >= 1 else 1
+    passo = next(p * potencia for p in (1, 2, 2.5, 5, 10) if p * potencia >= bruto)
+    topo = passo * 4
+    while topo < float(maximo):
+        topo += passo
+    barras = []
+    for f in fluxo:
+        he = float(f["entradas"]) / topo * altura
+        hs = float(f["saidas"]) / topo * altura
+        barras.append({"rotulo": f["rotulo"], "entradas": f["entradas"], "saidas": f["saidas"], "saldo": f["saldo"],
+                       "he": he, "hs": hs})
+    escala = [{"valor": passo * i, "y": altura - (passo * i) / topo * altura} for i in range(int(topo / passo) + 1)]
+    return {"vazio": False, "barras": barras, "escala": escala, "altura": altura}
+
+
+# ---------------------------------------------------------------------------------------------
+# Estoque e compras
+# ---------------------------------------------------------------------------------------------
+
+def _eh_compra_de_material(despesa):
+    return despesa.categoria == "Material" or despesa.material_id is not None
+
+
+def resumo_estoque(linhas):
+    from ..models import Material, Produto
+
+    materiais = Material.query.order_by(Material.tipo, Material.nome).all()
+    produtos = Produto.query.filter_by(ativo=True).order_by(Produto.nome).all()
+
+    por_tipo = {}
+    for m in materiais:
+        t = por_tipo.setdefault(m.tipo, {"tipo": m.tipo, "itens": 0, "valor": ZERO})
+        t["itens"] += 1
+        t["valor"] += Decimal(m.valor_em_estoque)
+    valor_materiais = sum((t["valor"] for t in por_tipo.values()), ZERO)
+
+    repor = []
+    for m in materiais:
+        if m.abaixo_do_minimo:
+            falta = max(Decimal(m.estoque_minimo or 0) - Decimal(m.quantidade or 0), ZERO)
+            repor.append({"material": m, "falta": falta, "custo": falta * Decimal(m.custo_unitario or 0)})
+
+    catalogo_custo = sum((Decimal(p.custo or 0) * p.quantidade for p in produtos), ZERO)
+    catalogo_preco = sum((Decimal(p.preco or 0) * p.quantidade for p in produtos), ZERO)
+
+    # compras de material pagas no período, por mês (regime de caixa)
+    compras_mes = {l["mes"]: ZERO for l in linhas}
+    compras_lista = []
+    if linhas:
+        inicio, limite = linhas[0]["mes"], _proximo_mes(linhas[-1]["mes"])
+        for d in Despesa.query.filter(Despesa.data_pagamento >= inicio, Despesa.data_pagamento < limite).order_by(Despesa.data_pagamento.desc()):
+            if _eh_compra_de_material(d):
+                compras_mes[d.data_pagamento.replace(day=1)] += Decimal(d.valor)
+                compras_lista.append(d)
+    compras_abertas = [d for d in Despesa.query.filter(Despesa.data_pagamento.is_(None)) if _eh_compra_de_material(d)]
+
+    # material cobrado dos alunos (consumos ligados a um material) no período
+    consumos_material = ZERO
+    if linhas:
+        for c in Consumo.query.filter(Consumo.data >= linhas[0]["mes"], Consumo.data < _proximo_mes(linhas[-1]["mes"]), Consumo.material_id.isnot(None)):
+            consumos_material += c.total
+
+    return {
+        "valor_materiais": valor_materiais,
+        "por_tipo": sorted(por_tipo.values(), key=lambda t: t["valor"], reverse=True),
+        "qtd_materiais": len(materiais),
+        "repor": repor,
+        "custo_repor": sum((r["custo"] for r in repor), ZERO),
+        "produtos": produtos,
+        "catalogo_custo": catalogo_custo,
+        "catalogo_preco": catalogo_preco,
+        "catalogo_pecas": sum(p.quantidade for p in produtos),
+        "catalogo_margem": ((catalogo_preco - catalogo_custo) / catalogo_preco * 100) if catalogo_preco else None,
+        "compras_mes": [{"rotulo": l["rotulo"], "valor": compras_mes[l["mes"]]} for l in linhas],
+        "compras_total": sum(compras_mes.values(), ZERO),
+        "compras_lista": compras_lista[:10],
+        "compras_abertas": sum((Decimal(d.valor) for d in compras_abertas), ZERO),
+        "consumos_material": consumos_material,
+    }
+
+
+# ---------------------------------------------------------------------------------------------
+# Resumo do mês para o painel
+# ---------------------------------------------------------------------------------------------
+
+def resumo_mes():
+    from ..models import Material
+
+    linha = receitas_por_mes(1)[0]
+    receber, pagar = a_receber(), a_pagar()
+    estoque = sum((Decimal(m.valor_em_estoque) for m in Material.query.all()), ZERO)
+    return {
+        "recebido": linha["total"],
+        "despesas": linha["despesas"],
+        "resultado": linha["resultado"],
+        "a_receber": receber["total"],
+        "a_pagar": pagar["total"],
+        "a_pagar_atrasado": pagar["atrasado"],
+        "estoque": estoque,
+    }
