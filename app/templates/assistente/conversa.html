@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titulo %}Assistente{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>Assistente</h1>
+  {% if mensagens %}
+  <form method="post" action="{{ url_for('assistente.limpar') }}" class="inline" onsubmit="return confirm('Apagar o histórico desta conversa?')">
+    {{ csrf_campo() }}
+    <button type="submit" class="botao secundario pequeno">Limpar conversa</button>
+  </form>
+  {% endif %}
+</header>
+
+<div class="chat-grade">
+  <section class="cartao chat" aria-label="Conversa com o assistente">
+    <div class="chat-mensagens" id="chat-mensagens" aria-live="polite">
+      {% if not mensagens %}
+        <div class="balao bot"><span class="balao-texto">{{ "Oi! Eu cuido do estoque de materiais. Mande, por exemplo: _chegaram 20 kg de argila branca, paguei 190_. Antes de mudar qualquer coisa eu mostro o resumo e espero o seu *SIM*."|texto_whatsapp }}</span></div>
+      {% endif %}
+      {% for msg in mensagens %}
+        <div class="balao {{ 'eu' if msg.autor == 'usuario' else 'bot' }}">
+          <span class="balao-texto">{{- msg.texto|texto_whatsapp -}}</span>
+          <span class="balao-hora">{% if msg.canal == 'whatsapp' %}WhatsApp · {% endif %}{{ msg.criado_em|hora_local }}</span>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="chat-sugestoes" aria-label="Sugestões">
+      {% for s in sugestoes %}<button type="button" class="chip" data-sugestao="{{ s }}">{{ s }}</button>{% endfor %}
+    </div>
+
+    <form method="post" action="{{ url_for('assistente.mensagem') }}" class="chat-envio" id="chat-form" autocomplete="off">
+      {{ csrf_campo() }}
+      <label class="sr-only" for="chat-texto">Mensagem</label>
+      <input type="text" name="texto" id="chat-texto" maxlength="1000" placeholder="Escreva como no WhatsApp..." required autofocus>
+      <button type="submit" class="botao" aria-label="Enviar">
+        <svg class="icone" aria-hidden="true"><use href="{{ url_for('static', filename='img/icones.svg') }}#i-send"/></svg>
+      </button>
+    </form>
+  </section>
+
+  <aside class="cartao chat-info">
+    <h2>Como funciona</h2>
+    <p>Escreva do jeito que mandaria no WhatsApp. O assistente entende <strong>entradas</strong> (chegou, comprei), <strong>saídas</strong> (usei, gastei) e <strong>consultas</strong> do estoque.</p>
+    <p>Nada é gravado sem o seu <strong>SIM</strong>. Compras com valor, feitas por administradores, também entram em Despesas.</p>
+    <dl class="chat-status">
+      <dt>Interpretação</dt>
+      <dd>
+        {% if modo == 'ia' %}<span class="etiqueta verde">IA (Claude)</span>
+        {% else %}<span class="etiqueta cinza">Regras</span> <small>sem IA, frases mais diretas</small>{% endif %}
+      </dd>
+      <dt>WhatsApp</dt>
+      <dd>
+        {% if whatsapp_ativo %}<span class="etiqueta verde">Ligado</span>
+        {% else %}<span class="etiqueta cinza">Desligado</span>{% endif %}
+        <small>{% if current_user.whatsapp %}seu número: {{ current_user.whatsapp }}{% else %}cadastre o número em Usuários{% endif %}</small>
+      </dd>
+    </dl>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/assistente.js') }}" defer></script>
+{% endblock %}

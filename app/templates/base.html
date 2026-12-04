@@ -52,6 +52,7 @@
     </a>
     <nav aria-label="Menu principal">
       <a href="{{ url_for('main.painel') }}" class="{{ 'ativo' if secao == 'main' }}" {% if secao == 'main' %}aria-current="page"{% endif %}>{{ icone('home') }}Painel</a>
+      <a href="{{ url_for('assistente.conversa') }}" class="{{ 'ativo' if secao == 'assistente' }}" {% if secao == 'assistente' %}aria-current="page"{% endif %}>{{ icone('chat') }}Assistente</a>
       {% for titulo, itens, so_admin in grupos if not so_admin or current_user.is_admin %}
         {% set tem_ativo = secao in itens|map(attribute=0)|list %}
         <details open data-grupo="{{ titulo }}" class="{{ 'tem-ativo' if tem_ativo }}">

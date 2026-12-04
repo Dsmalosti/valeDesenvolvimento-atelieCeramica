@@ -5,6 +5,7 @@ from ..extensions import db
 from ..models import Usuario
 from ..models.usuario import PERFIS
 from ..seguranca import admin_obrigatorio
+from ..assistente.whatsapp import normalizar_telefone, variantes
 from ..utils import checkbox, texto
 
 bp = Blueprint("usuarios", __name__, url_prefix="/usuarios")
@@ -35,6 +36,15 @@ def _preencher(usuario, form, novo):
     if existente:
         raise ValueError("Já existe um usuário com esse e-mail.")
     usuario.email = email
+
+    whatsapp = normalizar_telefone(form.get("whatsapp"))
+    if whatsapp:
+        if len(whatsapp) < 12 or len(whatsapp) > 15:
+            raise ValueError("WhatsApp inválido. Use DDD e número, ex.: (11) 98765-4321.")
+        repetido = Usuario.query.filter(Usuario.whatsapp.in_(variantes(whatsapp)), Usuario.id != usuario.id).first()
+        if repetido:
+            raise ValueError(f"Esse WhatsApp já está no usuário {repetido.nome}.")
+    usuario.whatsapp = whatsapp
 
     perfil = form.get("perfil")
     ativo = checkbox(form, "ativo")

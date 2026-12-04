@@ -1,3 +1,4 @@
+from .assistente import MensagemAssistente, PendenciaAssistente
 from .cliente import Cliente
 from .despesa import Despesa
 from .escola import Consumo, Presenca
@@ -22,7 +23,9 @@ __all__ = [
     "Forno",
     "ItemVenda",
     "Material",
+    "MensagemAssistente",
     "Mensalidade",
+    "PendenciaAssistente",
     "Presenca",
     "Produto",
     "Professor",

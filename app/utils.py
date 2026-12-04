@@ -67,7 +67,30 @@ def data_br(valor):
     return str(valor)
 
 
+def texto_whatsapp(valor):
+    """Mostra *negrito* e _itálico_ (formato do WhatsApp) em HTML, escapando o resto."""
+    import re
+
+    from markupsafe import Markup, escape
+
+    html = str(escape(valor or ""))
+    html = re.sub(r"\*([^*\n]+)\*", r"<strong>\1</strong>", html)
+    html = re.sub(r"(?<![\w])_([^_\n]+)_(?![\w])", r"<em>\1</em>", html)
+    return Markup(html)
+
+
+def hora_local(valor, fuso_horas=-3):
+    """Datas são gravadas em UTC; mostra no horário de Brasília (sem horário de verão desde 2019)."""
+    from datetime import timedelta
+
+    if not valor:
+        return "-"
+    return (valor + timedelta(hours=fuso_horas)).strftime("%d/%m %H:%M")
+
+
 def registrar_filtros(app):
     app.jinja_env.filters["moeda"] = moeda
     app.jinja_env.filters["numero"] = numero
     app.jinja_env.filters["data_br"] = data_br
+    app.jinja_env.filters["texto_whatsapp"] = texto_whatsapp
+    app.jinja_env.filters["hora_local"] = hora_local

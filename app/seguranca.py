@@ -10,7 +10,9 @@ from markupsafe import Markup
 from .extensions import db, login_manager
 
 # rotas que funcionam sem estar logado
-ROTAS_PUBLICAS = {"auth.login", "static", "main.manifest"}
+ROTAS_PUBLICAS = {"auth.login", "static", "main.manifest", "whatsapp.webhook"}
+# rotas chamadas por outros sistemas: protegidas por assinatura própria, não pelo token CSRF
+ROTAS_SEM_CSRF = {"whatsapp.webhook"}
 
 
 @login_manager.user_loader
@@ -47,7 +49,7 @@ def csrf_campo():
 
 
 def _validar_csrf():
-    if request.method != "POST":
+    if request.method != "POST" or request.endpoint in ROTAS_SEM_CSRF:
         return None
     enviado = request.form.get("csrf_token", "")
     esperado = session.get("_csrf", "")

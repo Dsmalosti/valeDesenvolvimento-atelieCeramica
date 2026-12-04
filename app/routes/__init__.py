@@ -1,5 +1,7 @@
 def registrar_blueprints(app):
     from .alunos import bp as alunos_bp
+    from .assistente import bp as assistente_bp
+    from .assistente import bp_whatsapp
     from .auth import bp as auth_bp
     from .clientes import bp as clientes_bp
     from .consumos import bp as consumos_bp
@@ -22,6 +24,8 @@ def registrar_blueprints(app):
         auth_bp,
         usuarios_bp,
         main_bp,
+        assistente_bp,
+        bp_whatsapp,
         financeiro_bp,
         despesas_bp,
         clientes_bp,

@@ -18,6 +18,8 @@ class Usuario(UserMixin, TimestampMixin, db.Model):
     perfil = db.Column(db.String(20), nullable=False, default="equipe")
     ativo = db.Column(db.Boolean, nullable=False, default=True)
     ultimo_acesso = db.Column(db.DateTime)
+    # número do WhatsApp só com dígitos, com DDI e DDD (ex.: 5511987654321). Usado pelo assistente.
+    whatsapp = db.Column(db.String(20), unique=True, index=True)
 
     def definir_senha(self, senha):
         if not senha or len(senha) < TAMANHO_MINIMO_SENHA:

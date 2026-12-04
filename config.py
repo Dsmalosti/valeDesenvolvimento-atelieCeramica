@@ -35,3 +35,14 @@ class Config:
     REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
     REMEMBER_COOKIE_HTTPONLY = True
     REMEMBER_COOKIE_DURATION = timedelta(days=14)
+
+    # ---------- assistente ----------
+    # Sem chave, o assistente entende mensagens por regras (de graça). Com chave, usa IA (Claude).
+    ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
+    ASSISTENTE_MODELO = os.getenv("ASSISTENTE_MODELO", "claude-haiku-5-5")
+    # WhatsApp Cloud API (Meta). Sem WHATSAPP_TOKEN o webhook fica desligado.
+    WHATSAPP_TOKEN = os.getenv("WHATSAPP_TOKEN")
+    WHATSAPP_PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
+    WHATSAPP_VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN")
+    WHATSAPP_APP_SECRET = os.getenv("WHATSAPP_APP_SECRET")
+    WHATSAPP_API_VERSION = os.getenv("WHATSAPP_API_VERSION", "v23.0")

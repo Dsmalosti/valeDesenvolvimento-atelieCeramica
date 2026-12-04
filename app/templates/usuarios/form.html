@@ -7,6 +7,11 @@
   <form method="post" class="formulario" autocomplete="off">
     {{ m.campo('nome', 'Nome', usuario.nome, obrigatorio=true) }}
     {{ m.campo('email', 'E-mail (login)', usuario.email, tipo='email', obrigatorio=true) }}
+    <label class="campo">
+      <span>WhatsApp</span>
+      <input type="tel" name="whatsapp" value="{{ usuario.whatsapp or '' }}" placeholder="(11) 98765-4321" inputmode="tel">
+      <small>Opcional. Permite usar o assistente pelo WhatsApp com este número.</small>
+    </label>
     {{ m.selecao('perfil', 'Perfil', perfis, usuario.perfil) }}
     {{ m.check('ativo', 'Usuário ativo', usuario.ativo) }}
 
