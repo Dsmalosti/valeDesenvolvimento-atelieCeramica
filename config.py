@@ -12,6 +12,10 @@ def _database_url():
     # Render/Heroku entregam "postgres://", o SQLAlchemy espera "postgresql://"
     if url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql://", 1)
+    # O SQLAlchemy 2.1 passou a usar o driver "psycopg" (versão 3) quando a URL é só "postgresql://".
+    # O projeto instala o psycopg2 (requirements.txt), então dizemos o driver de forma explícita.
+    if url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
     return url
 
 
