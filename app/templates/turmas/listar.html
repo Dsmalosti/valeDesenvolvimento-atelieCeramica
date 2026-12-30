@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Turmas{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Turmas", url_for('turmas.nova'), "Nova turma") }}
+
+<form class="filtros" method="get">
+  <select name="status">
+    <option value="ativas" {% if status == 'ativas' %}selected{% endif %}>Turmas ativas</option>
+    <option value="encerradas" {% if status == 'encerradas' %}selected{% endif %}>Encerradas</option>
+    <option value="todas" {% if status == 'todas' %}selected{% endif %}>Todas</option>
+  </select>
+  <button class="botao secundario">Filtrar</button>
+</form>
+
+{% if sem_turma %}
+<div class="alerta info">{{ sem_turma }} aluno(s) ativo(s) sem turma. Abra uma turma e use <strong>Incluir alunos</strong>.</div>
+{% endif %}
+
+{% if turmas %}
+<div class="grade-turmas">
+  {% for t in turmas %}
+  {% set qtd = alunos.get(t.nome, 0) %}
+  <article class="cartao-turma {{ '' if t.ativa else 'encerrada' }}">
+    <a class="cartao-turma__titulo" href="{{ url_for('turmas.detalhe', id=t.id) }}">
+      <strong>{{ t.nome }}</strong>
+      {% if t.curso %}<span>{{ t.curso }}</span>{% endif %}
+    </a>
+    <p class="cartao-turma__quando">{{ t.quando or 'Dia e horário a definir' }}</p>
+    <p class="cartao-turma__prof">{{ t.professor.nome if t.professor else 'Sem professor' }}</p>
+    <div class="ocupacao" title="{{ qtd }} aluno(s){% if t.vagas %} de {{ t.vagas }} vagas{% endif %}">
+      <span>{{ qtd }} aluno(s){% if t.vagas %} · {{ t.vagas - qtd if t.vagas > qtd else 0 }} vaga(s){% endif %}</span>
+      {% if t.vagas %}<progress max="{{ t.vagas }}" value="{{ [qtd, t.vagas]|min }}"></progress>{% endif %}
+    </div>
+    <div class="cartao-turma__acoes">
+      <a class="botao" href="{{ url_for('presencas.chamada', turma=t.nome) }}">Chamada</a>
+      <a class="botao secundario" href="{{ url_for('turmas.detalhe', id=t.id) }}">Ver turma</a>
+    </div>
+    {% if not t.ativa %}<span class="etiqueta cinza">Encerrada</span>{% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="cartao"><p class="vazio">Nenhuma turma {{ 'ativa' if status == 'ativas' else '' }}. Crie a primeira: ex. <em>Torno terça 19h</em>.</p></div>
+{% endif %}
+{% endblock %}

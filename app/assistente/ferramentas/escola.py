@@ -36,10 +36,13 @@ def resolver_aluno(nome_ferramenta, dados, campo_nome="aluno"):
 
 
 def _turmas():
+    from ...models import Turma
+
+    cadastradas = {t.nome for t in Turma.query.filter_by(ativa=True)}
     linhas = (db.session.query(Aluno.turma)
               .filter(Aluno.ativo.is_(True), Aluno.turma.isnot(None), Aluno.turma != "")
-              .distinct().order_by(Aluno.turma).all())
-    return [t for (t,) in linhas]
+              .distinct().all())
+    return sorted(cadastradas | {t for (t,) in linhas})
 
 
 # ---------- cadastrar aluno ----------
@@ -118,6 +121,9 @@ def executar_cadastro(dados, usuario):
         ativo=True,
     )
     db.session.add(aluno)
+    from ...routes.turmas import garantir_turma
+
+    garantir_turma(aluno.turma)
     resposta = f"Pronto! *{aluno.nome}* cadastrado(a)."
     if aluno.mensalidade:
         resposta += "\nA mensalidade aparece quando você gerar as mensalidades do mês (em Mensalidades)."

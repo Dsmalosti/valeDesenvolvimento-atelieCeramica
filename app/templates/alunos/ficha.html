@@ -27,7 +27,7 @@
       <dt>E-mail</dt><dd>{{ aluno.email or '-' }}</dd>
       <dt>Nascimento</dt><dd>{{ aluno.data_nascimento|data_br }}</dd>
       <dt>Professor</dt><dd>{{ aluno.professor.nome if aluno.professor else '-' }}</dd>
-      <dt>Turma</dt><dd>{{ aluno.turma or '-' }}</dd>
+      <dt>Turma</dt><dd>{% if turma %}<a href="{{ url_for('turmas.detalhe', id=turma.id) }}">{{ turma.nome }}</a>{% if turma.quando %} <small style="color:var(--suave)">· {{ turma.quando }}</small>{% endif %}{% else %}{{ aluno.turma or '-' }}{% endif %}</dd>
       <dt>Matrícula</dt><dd>{{ aluno.data_matricula|data_br }}</dd>
       <dt>Observações</dt><dd>{{ aluno.observacoes or '-' }}</dd>
     </dl>

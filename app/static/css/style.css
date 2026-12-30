@@ -669,3 +669,47 @@ kbd { font-family: inherit; font-size: 12px; border: 1px solid var(--borda); bor
   .abas::-webkit-scrollbar { display: none; }
   .abas a { flex-shrink: 0; white-space: nowrap; }
 }
+
+/* ---------- Escondidos de verdade (vários componentes definem display) ---------- */
+[hidden] { display: none !important; }
+.grupo-campos { display: contents; }
+
+/* ---------- Celular: campos de número com − e + (no computador continua o campo normal) ---------- */
+.numero-passos { display: flex; align-items: stretch; width: 100%; }
+.numero-passos input { flex: 1; min-width: 0; text-align: center; border-radius: 0 !important; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.numero-passos input::-webkit-outer-spin-button, .numero-passos input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.numero-passos button {
+  flex: 0 0 52px; min-height: 46px; border: 1px solid var(--borda); background: var(--areia); color: var(--primaria);
+  font-size: 24px; font-weight: 600; line-height: 1; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.numero-passos button:first-child { border-radius: 10px 0 0 10px; border-right: 0; }
+.numero-passos button:last-child { border-radius: 0 10px 10px 0; border-left: 0; }
+.numero-passos button:active { background: var(--borda); }
+.numero-passos button:disabled { opacity: .4; }
+.numero-atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.numero-atalhos button {
+  border: 1px solid var(--borda); background: #fff; color: var(--primaria); border-radius: 999px;
+  padding: 6px 12px; font-size: 14px; font-weight: 600; min-height: 34px; cursor: pointer; touch-action: manipulation;
+}
+.numero-atalhos button:active { background: var(--areia); }
+
+/* ---------- Turmas ---------- */
+.grade-turmas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.cartao-turma { background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); padding: 16px; display: flex; flex-direction: column; gap: 6px; border-top: 4px solid var(--acao); }
+.cartao-turma.encerrada { opacity: .7; border-top-color: var(--borda); }
+.cartao-turma__titulo { color: var(--texto); }
+.cartao-turma__titulo:hover { text-decoration: none; }
+.cartao-turma__titulo strong { display: block; font-family: var(--fonte-titulo); font-size: 17px; color: var(--primaria); }
+.cartao-turma__titulo span { font-size: 13px; color: var(--suave); }
+.cartao-turma p { margin: 0; font-size: 14px; }
+.cartao-turma__quando { font-weight: 600; }
+.cartao-turma__prof { color: var(--suave); }
+.ocupacao { display: grid; gap: 4px; font-size: 13px; color: var(--suave); margin-top: 4px; }
+.ocupacao progress { width: 100%; height: 8px; accent-color: var(--acao); }
+.cartao-turma__acoes { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+.cartao-turma__acoes .botao { flex: 1; justify-content: center; text-align: center; }
+.lista-escolha { display: grid; gap: 6px; }
+.lista-escolha .campo.check { align-self: auto; }
+.lista-escolha .botao { justify-self: start; margin-top: 6px; }
+.acoes-rodape { margin-top: 16px; }
+@media (max-width: 800px) { .grade-turmas { grid-template-columns: 1fr; } }

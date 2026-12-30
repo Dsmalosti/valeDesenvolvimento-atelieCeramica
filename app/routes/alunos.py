@@ -4,7 +4,7 @@ from decimal import Decimal
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
-from ..models import Aluno, Consumo, Presenca, Professor, QueimaTerceiro
+from ..models import Aluno, Consumo, Presenca, Professor, QueimaTerceiro, Turma
 from ..models.venda import FORMAS_PAGAMENTO
 from ..utils import checkbox, com_proximo_passo, data, decimal, inteiro, texto
 
@@ -19,7 +19,10 @@ def _preencher(aluno, form):
     aluno.telefone = texto(form, "telefone")
     aluno.data_nascimento = data(form, "data_nascimento")
     aluno.professor_id = inteiro(form, "professor_id")
-    aluno.turma = texto(form, "turma")
+    aluno.turma = (texto(form, "turma") or "")[:60] or None
+    from .turmas import garantir_turma
+
+    garantir_turma(aluno.turma)
     aluno.mensalidade = decimal(form, "mensalidade", 0)
     aluno.dia_vencimento = inteiro(form, "dia_vencimento")
     if aluno.dia_vencimento is not None and not 1 <= aluno.dia_vencimento <= 31:
@@ -31,7 +34,8 @@ def _preencher(aluno, form):
 
 def _render_form(aluno):
     professores = Professor.query.filter_by(ativo=True).order_by(Professor.nome).all()
-    return render_template("alunos/form.html", aluno=aluno, professores=professores)
+    turmas = Turma.query.filter_by(ativa=True).order_by(Turma.nome).all()
+    return render_template("alunos/form.html", aluno=aluno, professores=professores, turmas=turmas)
 
 
 @bp.route("/")
@@ -59,6 +63,7 @@ def ficha(id):
     return render_template(
         "alunos/ficha.html",
         aluno=aluno,
+        turma=Turma.query.filter_by(nome=aluno.turma).first() if aluno.turma else None,
         presencas_mes=aluno.presencas.filter(Presenca.data >= inicio).count(),
         ultimas_presencas=aluno.presencas.limit(10).all(),
         mensalidades=aluno.mensalidades.limit(6).all(),
@@ -72,6 +77,12 @@ def ficha(id):
 @bp.route("/novo", methods=["GET", "POST"])
 def novo():
     aluno = Aluno(ativo=True)
+    turma = Turma.query.filter_by(nome=request.args.get("turma", "")).first()
+    if turma:  # "Matricular aluno" a partir da turma: já vem com turma, professor e mensalidade
+        aluno.turma = turma.nome
+        aluno.professor_id = turma.professor_id
+        aluno.mensalidade = turma.mensalidade
+        aluno.data_matricula = date.today()
     if request.method == "POST":
         try:
             _preencher(aluno, request.form)

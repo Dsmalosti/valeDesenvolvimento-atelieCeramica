@@ -8,8 +8,8 @@ import calendar
 from decimal import Decimal
 
 from ..extensions import db
-from ..models import Despesa, Material
-from ..models.despesa import CATEGORIAS_DESPESA
+from ..models import Despesa, Material, Professor
+from ..models.despesa import CATEGORIAS_DESPESA, FORMULARIO_POR_CATEGORIA
 from ..utils import checkbox, data, decimal, inteiro, texto
 
 
@@ -35,8 +35,15 @@ def salvar_despesa(despesa, form):
     despesa.vencimento = data(form, "vencimento")
     if not despesa.vencimento:
         raise ValueError("Informe o vencimento (ou a data da compra).")
-    despesa.fornecedor = texto(form, "fornecedor")
+    regras = FORMULARIO_POR_CATEGORIA.get(despesa.categoria, {})
     despesa.observacoes = texto(form, "observacoes")
+    professor = None
+    if regras.get("professor"):
+        professor_id = inteiro(form, "professor_id")
+        professor = db.session.get(Professor, professor_id) if professor_id else None
+        despesa.fornecedor = professor.nome if professor else texto(form, "fornecedor")
+    else:
+        despesa.fornecedor = texto(form, "fornecedor")
 
     if checkbox(form, "ja_paga"):
         despesa.data_pagamento = data(form, "data_pagamento", despesa.vencimento)
@@ -45,15 +52,23 @@ def salvar_despesa(despesa, form):
         despesa.data_pagamento = None
         despesa.forma_pagamento = None
 
-    material_id = inteiro(form, "material_id")
+    material_id = inteiro(form, "material_id") if regras.get("material") else None
     material = db.session.get(Material, material_id) if material_id else None
     despesa.material_id = material.id if material else None
     despesa.material = material
     despesa.quantidade = decimal(form, "quantidade") if material else None
     if material and not despesa.descricao:
         despesa.descricao = f"Compra de {material.nome}"
+    if not despesa.descricao and professor:
+        despesa.descricao = f"Pagamento {professor.nome} {despesa.vencimento:%m/%Y}"
+    if not despesa.descricao and despesa.categoria not in ("Material", "Outros", "Embalagens/frete"):
+        despesa.descricao = f"{despesa.categoria} {despesa.vencimento:%m/%Y}"
     if not despesa.descricao:
         raise ValueError("Descreva a despesa.")
+    if despesa.fornecedor and not professor and regras.get("favorecido"):
+        from ..routes.fornecedores import garantir_fornecedor
+
+        garantir_fornecedor(despesa.fornecedor, despesa.categoria)
 
     if material and checkbox(form, "dar_entrada"):
         if not despesa.quantidade or despesa.quantidade <= 0:
@@ -70,11 +85,16 @@ def proximo_mes(d):
 
 def repetir(despesa):
     """Cria a mesma conta para o mês seguinte (ex.: aluguel), em aberto e sem entrada no estoque."""
+    vencimento = proximo_mes(despesa.vencimento)
+    descricao = despesa.descricao
+    mes_antigo = f"{despesa.vencimento:%m/%Y}"
+    if descricao.endswith(mes_antigo):  # "Aluguel 01/2027" vira "Aluguel 02/2027"
+        descricao = descricao[: -len(mes_antigo)] + f"{vencimento:%m/%Y}"
     copia = Despesa(
-        descricao=despesa.descricao,
+        descricao=descricao,
         categoria=despesa.categoria,
         valor=despesa.valor,
-        vencimento=proximo_mes(despesa.vencimento),
+        vencimento=vencimento,
         fornecedor=despesa.fornecedor,
         observacoes=despesa.observacoes,
     )

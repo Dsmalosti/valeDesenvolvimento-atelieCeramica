@@ -11,13 +11,15 @@ bp = Blueprint("presencas", __name__, url_prefix="/presencas")
 
 
 def _turmas():
+    from ..models import Turma
+
+    cadastradas = {t.nome for t in Turma.query.filter_by(ativa=True)}
     linhas = (
         db.session.query(Aluno.turma)
         .filter(Aluno.ativo.is_(True), Aluno.turma.isnot(None), Aluno.turma != "")
         .distinct()
-        .order_by(Aluno.turma)
     )
-    return [t for (t,) in linhas]
+    return sorted(cadastradas | {t for (t,) in linhas}, key=str.lower)
 
 
 @bp.route("/", methods=["GET", "POST"])

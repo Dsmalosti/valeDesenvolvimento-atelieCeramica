@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
 {% block titulo %}{{ 'Editar' if aluno.id else 'Novo' }} aluno{% endblock %}
+
 {% block conteudo %}
 {{ m.cabecalho(('Editar aluno' if aluno.id else 'Novo aluno')) }}
 <div class="cartao">
@@ -21,7 +22,19 @@
         {% endfor %}
       </select>
     </label>
-    {{ m.campo('turma', 'Turma', aluno.turma, dica='Ex.: Terça 19h') }}
+    <label class="campo">
+      <span>Turma</span>
+      <select name="turma" id="turma-aluno">
+        <option value="">Sem turma</option>
+        {% set nomes = turmas|map(attribute='nome')|list %}
+        {% if aluno.turma and aluno.turma not in nomes %}<option selected>{{ aluno.turma }}</option>{% endif %}
+        {% for t in turmas %}
+          <option value="{{ t.nome }}" data-professor="{{ t.professor_id or '' }}" data-mensalidade="{{ t.mensalidade if t.mensalidade is not none else '' }}"
+                  {% if t.nome == aluno.turma %}selected{% endif %}>{{ t.nome }}{% if t.quando %} — {{ t.quando }}{% endif %}</option>
+        {% endfor %}
+      </select>
+      <small>Não está na lista? <a href="{{ url_for('turmas.nova') }}">Criar turma</a></small>
+    </label>
     {{ m.campo('data_matricula', 'Data da matrícula', aluno.data_matricula, tipo='date') }}
     {{ m.campo('mensalidade', 'Mensalidade (R$)', aluno.mensalidade, tipo='number', passo='0.01') }}
     {{ m.campo('dia_vencimento', 'Dia do vencimento', aluno.dia_vencimento, tipo='number', passo='1') }}
@@ -30,4 +43,23 @@
     {{ m.botoes(url_for('alunos.listar')) }}
   </form>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // escolheu a turma: sugere o professor e a mensalidade dela (se ainda estiverem vazios)
+  (function () {
+    var t = document.getElementById('turma-aluno');
+    if (!t) return;
+    t.addEventListener('change', function () {
+      var op = t.selectedOptions[0], f = t.form;
+      var prof = f.querySelector('[name=professor_id]'), mens = f.querySelector('[name=mensalidade]');
+      if (op.dataset.professor && !prof.value) prof.value = op.dataset.professor;
+      if (op.dataset.mensalidade && (!mens.value || parseFloat(mens.value) === 0)) {
+        mens.value = op.dataset.mensalidade;
+        mens.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+  })();
+</script>
 {% endblock %}

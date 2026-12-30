@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if turma.id else 'Nova' }} turma{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho('Editar turma' if turma.id else 'Nova turma') }}
+<div class="cartao">
+  <form method="post" class="formulario">
+    {{ m.campo('nome', 'Nome da turma', turma.nome, obrigatorio=true, dica='Ex.: Torno terça 19h') }}
+    {{ m.campo('curso', 'Curso', turma.curso, dica='Ex.: Torno, Modelagem manual, Esmaltação') }}
+    <label class="campo">
+      <span>Professor</span>
+      <select name="professor_id">
+        <option value="">Sem professor</option>
+        {% for p in professores %}<option value="{{ p.id }}" {% if p.id == turma.professor_id %}selected{% endif %}>{{ p.nome }}</option>{% endfor %}
+      </select>
+    </label>
+    {{ m.selecao('dia_semana', 'Dia da semana', dias, turma.dia_semana, vazio='A definir') }}
+    <label class="campo">
+      <span>Começa às</span>
+      <input type="time" name="hora_inicio" value="{{ turma.hora_inicio.strftime('%H:%M') if turma.hora_inicio else '' }}">
+    </label>
+    <label class="campo">
+      <span>Termina às</span>
+      <input type="time" name="hora_fim" value="{{ turma.hora_fim.strftime('%H:%M') if turma.hora_fim else '' }}">
+    </label>
+    {{ m.campo('vagas', 'Vagas', turma.vagas, tipo='number', passo='1', dica='Vazio = sem limite') }}
+    {% if current_user.is_admin %}
+    {{ m.campo('mensalidade', 'Mensalidade (R$)', turma.mensalidade, tipo='number', passo='0.01', dica='Sugerida para quem se matricula nesta turma') }}
+    {% endif %}
+    {{ m.check('ativa', 'Turma ativa', turma.ativa) }}
+    {{ m.area('observacoes', 'Observações', turma.observacoes) }}
+    {{ m.botoes(url_for('turmas.detalhe', id=turma.id) if turma.id else url_for('turmas.listar')) }}
+  </form>
+</div>
+{% endblock %}

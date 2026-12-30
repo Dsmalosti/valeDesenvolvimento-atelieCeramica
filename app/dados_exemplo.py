@@ -9,6 +9,7 @@ from decimal import Decimal as D
 
 from .extensions import db
 from .models import (
+    Turma,
     Aluno,
     Cliente,
     Consumo,
@@ -60,6 +61,16 @@ def popular():
     nomes_alunos = ["Ana Souza", "Bruno Carvalho", "Carla Mendes", "Daniel Prado", "Elisa Rocha",
                     "Felipe Nunes", "Gabriela Lima", "Helena Duarte", "Igor Martins", "Juliana Alves"]
     turmas = ["Terça 19h", "Quinta 19h", "Sábado 10h"]
+    from datetime import time
+
+    db.session.add_all([
+        Turma(nome="Terça 19h", curso="Torno", professor=profs[0], dia_semana="Terça", hora_inicio=time(19),
+              hora_fim=time(21), vagas=6, mensalidade=D("350"), ativa=True),
+        Turma(nome="Quinta 19h", curso="Modelagem manual", professor=profs[1], dia_semana="Quinta",
+              hora_inicio=time(19), hora_fim=time(21), vagas=8, mensalidade=D("320"), ativa=True),
+        Turma(nome="Sábado 10h", curso="Torno", professor=profs[0], dia_semana="Sábado", hora_inicio=time(10),
+              hora_fim=time(12, 30), vagas=6, mensalidade=D("380"), ativa=True),
+    ])
     alunos = []
     for i, nome in enumerate(nomes_alunos):
         a = Aluno(nome=nome, email=nome.split()[0].lower() + "@exemplo.com", telefone=f"(11) 97777-20{i:02d}",

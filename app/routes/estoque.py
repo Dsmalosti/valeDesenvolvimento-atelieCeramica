@@ -18,6 +18,10 @@ def _preencher(material, form):
     material.estoque_minimo = decimal(form, "estoque_minimo", 0)
     material.custo_unitario = decimal(form, "custo_unitario", 0)
     material.fornecedor = texto(form, "fornecedor")
+    from .fornecedores import garantir_fornecedor
+
+    if garantir_fornecedor(material.fornecedor, "Material"):
+        flash(f"{material.fornecedor} também foi cadastrado em Fornecedores.", "sucesso")
     material.observacoes = texto(form, "observacoes")
 
 

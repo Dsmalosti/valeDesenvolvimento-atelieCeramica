@@ -13,6 +13,7 @@ from .pessoas import Aluno, Professor
 from .precificacao import ItemPrecificacao, Precificacao
 from .produto import Produto
 from .queima import QueimaTerceiro
+from .turma import Turma
 from .usuario import Usuario
 from .venda import ItemVenda, Venda
 
@@ -40,6 +41,7 @@ __all__ = [
     "Produto",
     "Professor",
     "QueimaTerceiro",
+    "Turma",
     "Usuario",
     "Venda",
 ]

@@ -22,6 +22,8 @@ def registrar_blueprints(app):
     from .produtos import bp as produtos_bp
     from .professores import bp as professores_bp
     from .queimas import bp as queimas_bp
+    from .turmas import bp as turmas_bp
+    from .turmas import nomes_turmas
     from .usuarios import bp as usuarios_bp
     from .vendas import bp as vendas_bp
     from ..painel_api import bp as painel_api_bp
@@ -39,6 +41,7 @@ def registrar_blueprints(app):
         produtos_bp,
         estoque_bp,
         professores_bp,
+        turmas_bp,
         alunos_bp,
         mensalidades_bp,
         presencas_bp,
@@ -56,3 +59,4 @@ def registrar_blueprints(app):
         app.register_blueprint(bp)
 
     app.jinja_env.globals["nomes_fornecedores"] = nomes_fornecedores
+    app.jinja_env.globals["nomes_turmas"] = nomes_turmas

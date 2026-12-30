@@ -6,7 +6,7 @@
 <label class="campo">
   <span>{{ label }}{% if obrigatorio %} *{% endif %}</span>
   <input type="{{ tipo }}" name="{{ nome }}" value="{{ valor(v) }}"
-         {% if passo %}step="{{ passo }}"{% endif %} {% if obrigatorio %}required{% endif %} {% if lista %}list="{{ lista }}" autocomplete="off"{% endif %}>
+         {% if passo %}step="{{ passo }}"{% endif %} {% if tipo == 'number' %}inputmode="{{ 'numeric' if passo in (None, '1', 1) else 'decimal' }}" min="0"{% endif %} {% if obrigatorio %}required{% endif %} {% if lista %}list="{{ lista }}" autocomplete="off"{% endif %}>
   {% if dica %}<small>{{ dica }}</small>{% endif %}
 </label>
 {% endmacro %}

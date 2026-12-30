@@ -82,6 +82,83 @@
     });
   }
 
+  // ---------- Celular: campos de número com botões − e + (e atalhos +10 +50 +100 nos valores em R$) ----------
+  // No computador fica o campo normal (com as setinhas do navegador).
+  if (window.matchMedia('(max-width: 800px)').matches) {
+    var casas = function (n) { var t = String(n); return t.indexOf('.') < 0 ? 0 : t.length - t.indexOf('.') - 1; };
+    document.querySelectorAll('main .campo input[type=number]').forEach(function (campo) {
+      if (campo.closest('.numero-passos') || campo.readOnly) return;
+      var passoCampo = parseFloat(campo.step) || 1;
+      var dinheiro = Math.abs(passoCampo - 0.01) < 1e-9;
+      // + e − andam de 1 em 1 (ou do passo do campo, se for maior); kg com 3 casas anda de 0,5
+      var passo = passoCampo >= 1 ? passoCampo : (passoCampo <= 0.001 ? 0.5 : 1);
+      var dec = Math.max(casas(passoCampo), casas(passo));
+      if (!campo.hasAttribute('inputmode')) campo.setAttribute('inputmode', passoCampo >= 1 ? 'numeric' : 'decimal');
+
+      var caixa = document.createElement('div');
+      caixa.className = 'numero-passos';
+      var menos = document.createElement('button');
+      var mais = document.createElement('button');
+      menos.type = mais.type = 'button';
+      menos.textContent = '−'; mais.textContent = '+';
+      menos.setAttribute('aria-label', 'Diminuir'); mais.setAttribute('aria-label', 'Aumentar');
+      menos.tabIndex = mais.tabIndex = -1;
+      campo.parentNode.insertBefore(caixa, campo);
+      caixa.appendChild(menos); caixa.appendChild(campo); caixa.appendChild(mais);
+
+      function limites(v) {
+        var min = campo.min !== '' ? parseFloat(campo.min) : -Infinity;
+        var max = campo.max !== '' ? parseFloat(campo.max) : Infinity;
+        return Math.min(max, Math.max(min, v));
+      }
+      function somar(delta) {
+        var atual = parseFloat(String(campo.value).replace(',', '.')) || 0;
+        var novo = limites(Math.round((atual + delta) * Math.pow(10, dec)) / Math.pow(10, dec));
+        campo.value = novo.toFixed(dec);
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+        campo.dispatchEvent(new Event('change', { bubbles: true }));
+        if (navigator.vibrate) { try { navigator.vibrate(4); } catch (e) {} }
+        travar();
+      }
+      function travar() {
+        var v = parseFloat(campo.value) || 0;
+        menos.disabled = campo.min !== '' && v <= parseFloat(campo.min);
+      }
+      // segurar o botão repete (rápido para chegar em 25, 40...)
+      [[menos, -1], [mais, 1]].forEach(function (par) {
+        var botao = par[0], sinal = par[1], espera = null, repete = null;
+        function parar() { clearTimeout(espera); clearInterval(repete); espera = repete = null; }
+        botao.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          somar(sinal * passo);
+          espera = setTimeout(function () { repete = setInterval(function () { somar(sinal * passo); }, 90); }, 450);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { botao.addEventListener(ev, parar); });
+        botao.addEventListener('click', function (e) { if (e.detail === 0) somar(sinal * passo); });  // teclado/leitor de tela
+      });
+      campo.addEventListener('input', travar);
+      travar();
+
+      if (dinheiro) {
+        var atalhos = document.createElement('div');
+        atalhos.className = 'numero-atalhos';
+        [10, 50, 100].forEach(function (n) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.tabIndex = -1;
+          b.textContent = '+' + n;
+          b.setAttribute('aria-label', 'Somar ' + n + ' reais');
+          b.addEventListener('click', function () { somar(n); });
+          atalhos.appendChild(b);
+        });
+        var limpar = document.createElement('button');
+        limpar.type = 'button'; limpar.tabIndex = -1; limpar.textContent = 'Zerar';
+        limpar.addEventListener('click', function () { campo.value = ''; somar(0); campo.value = ''; travar(); });
+        atalhos.appendChild(limpar);
+        caixa.parentNode.insertBefore(atalhos, caixa.nextSibling);
+      }
+    });
+  }
+
   // ---------- Murphy: avisa antes de sair de um formulário com alterações não salvas ----------
   var alterado = null;
   function formularioDeCadastro(form) {

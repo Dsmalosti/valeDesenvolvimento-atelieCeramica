@@ -4,15 +4,39 @@
 {% block conteudo %}
 {{ m.cabecalho('Editar despesa' if despesa.id else 'Nova despesa') }}
 <div class="cartao">
-  <form method="post" class="formulario" id="form-despesa">
+  {# os campos que aparecem e os rótulos mudam conforme a categoria (regras em models/despesa.py) #}
+  <form method="post" class="formulario" id="form-despesa" data-regras='{{ regras|tojson }}'>
     {{ m.selecao('categoria', 'Categoria', categorias, despesa.categoria) }}
-    {{ m.campo('descricao', 'Descrição', despesa.descricao, dica='Ex.: Aluguel novembro, Conta de luz') }}
+    <label class="campo">
+      <span>Descrição</span>
+      <input type="text" name="descricao" value="{{ despesa.descricao or '' }}">
+      <small data-exemplo>Ex.: Aluguel novembro, Conta de luz</small>
+    </label>
     {{ m.campo('valor', 'Valor (R$)', despesa.valor, tipo='number', passo='0.01', obrigatorio=true) }}
-    {{ m.campo('vencimento', 'Vencimento / data da compra', despesa.vencimento, tipo='date', obrigatorio=true) }}
-    {{ m.campo('fornecedor', 'Fornecedor', despesa.fornecedor, lista='lista-fornecedores', dica='Cadastre em Fornecedores para aparecer aqui') }}
+    <label class="campo">
+      <span><span data-rotulo-data>Vencimento / data da compra</span> *</span>
+      <input type="date" name="vencimento" value="{{ despesa.vencimento.isoformat() if despesa.vencimento else '' }}" required>
+    </label>
+
+    <label class="campo" data-so="professor" hidden>
+      <span>Professor</span>
+      <select name="professor_id">
+        <option value="">Escolha o professor</option>
+        {% for p in professores %}
+          <option value="{{ p.id }}" {% if p.nome == despesa.fornecedor %}selected{% endif %}>{{ p.nome }}</option>
+        {% endfor %}
+      </select>
+      {% if not professores %}<small>Nenhum professor cadastrado. <a href="{{ url_for('professores.novo') }}">Cadastrar</a></small>{% endif %}
+    </label>
+
+    <label class="campo" data-so="favorecido">
+      <span data-rotulo-favorecido>Fornecedor</span>
+      <input type="text" name="fornecedor" value="{{ despesa.fornecedor or '' }}" list="lista-fornecedores" autocomplete="off">
+      <small>Escolha um da lista ou digite um novo: ele é cadastrado em Fornecedores</small>
+    </label>
     {{ m.lista_fornecedores() }}
 
-    <div style="display:contents">
+    <div class="grupo-campos" data-so="material">
       <h3 class="secao-titulo">Compra de material</h3>
       <label class="campo">
         <span>Material</span>
@@ -26,13 +50,24 @@
         </select>
         <small>Não está na lista? Cadastre em <a href="{{ url_for('estoque.novo') }}">Estoque</a>.</small>
       </label>
-      <label class="campo">
+      <label class="campo" data-com-material>
         <span>Quantidade comprada (<span id="unidade">un</span>)</span>
-        <input type="number" name="quantidade" step="0.001" min="0" value="{{ despesa.quantidade if despesa.quantidade is not none else '' }}">
+        <input type="number" name="quantidade" step="0.001" min="0" inputmode="decimal" value="{{ despesa.quantidade if despesa.quantidade is not none else '' }}">
         <small id="custo-un"></small>
       </label>
-      {{ m.check('dar_entrada', 'Dar entrada no estoque', despesa.entrou_estoque or not despesa.id) }}
+      <div data-com-material>{{ m.check('dar_entrada', 'Dar entrada no estoque', despesa.entrou_estoque or not despesa.id) }}</div>
     </div>
+
+    {% if not despesa.id %}
+    <label class="campo" data-so="repetir" hidden>
+      <span>Repetir nos próximos meses</span>
+      <select name="repetir_meses">
+        <option value="0">Não, só este mês</option>
+        {% for n in range(1, 12) %}<option value="{{ n }}">Mais {{ n }} {{ 'mês' if n == 1 else 'meses' }}</option>{% endfor %}
+      </select>
+      <small>Conta fixa: já deixa lançada (em aberto) nos meses seguintes, no mesmo dia</small>
+    </label>
+    {% endif %}
 
     <h3 class="secao-titulo">Pagamento</h3>
     {{ m.check('ja_paga', 'Já está paga', despesa.paga) }}
@@ -47,21 +82,41 @@
 {% block scripts %}
 <script>
   const f = document.getElementById('form-despesa');
+  const regras = JSON.parse(f.dataset.regras);
   const campo = n => f.querySelector(`[name=${n}]`);
   const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  function mostrar(el, sim) {
+    el.hidden = !sim;
+    // campo escondido não vai no envio
+    el.querySelectorAll('input, select, textarea').forEach(c => { c.disabled = !sim; });
+  }
+  function porCategoria() {
+    const r = regras[campo('categoria').value] || regras['Outros'];
+    f.querySelectorAll('[data-so]').forEach(el => {
+      const chave = el.dataset.so;
+      mostrar(el, chave === 'favorecido' ? !!r.favorecido : !!r[chave]);
+    });
+    if (r.favorecido) f.querySelector('[data-rotulo-favorecido]').textContent = r.favorecido;
+    f.querySelector('[data-rotulo-data]').textContent = r.data || 'Vencimento';
+    f.querySelector('[data-exemplo]').textContent = r.exemplo || '';
+  }
   function atualizar() {
     const material = campo('material_id');
     const op = material.selectedOptions[0];
+    const comMaterial = !!material.value && !material.disabled;
+    f.querySelectorAll('[data-com-material]').forEach(el => { el.hidden = !comMaterial; });
     document.getElementById('unidade').textContent = op.dataset.unidade || 'un';
     const valor = parseFloat(campo('valor').value) || 0, qtd = parseFloat(campo('quantidade').value) || 0;
     document.getElementById('custo-un').textContent =
-      material.value && qtd ? `Custo por ${op.dataset.unidade}: ${brl(valor / qtd)} (vira o novo custo do material)` : '';
+      comMaterial && qtd ? `Custo por ${op.dataset.unidade}: ${brl(valor / qtd)} (vira o novo custo do material)` : '';
     const paga = campo('ja_paga').checked;
     campo('data_pagamento').closest('.campo').style.display = paga ? '' : 'none';
     campo('forma_pagamento').closest('.campo').style.display = paga ? '' : 'none';
   }
+  campo('categoria').addEventListener('change', () => { porCategoria(); atualizar(); });
   f.addEventListener('input', atualizar);
   f.addEventListener('change', atualizar);
+  porCategoria();
   atualizar();
 </script>
 {% endblock %}

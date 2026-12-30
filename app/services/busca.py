@@ -10,7 +10,7 @@ import unicodedata
 from flask import url_for
 from flask_login import current_user
 
-from ..models import Aluno, Cliente, Fornecedor, Material, Orcamento, Precificacao, Produto, Professor, Venda
+from ..models import Aluno, Cliente, Fornecedor, Material, Orcamento, Precificacao, Produto, Professor, Venda, Turma
 
 LIMITE_POR_GRUPO = 8
 
@@ -57,6 +57,8 @@ def buscar(consulta):
 
     procurar("Clientes", Cliente, ("nome", "email", "telefone", "documento"), lambda c: c.nome,
              lambda c: url_for("clientes.editar", id=c.id), lambda c: c.telefone or c.email or "", Cliente.nome)
+    procurar("Turmas", Turma, ("nome", "curso"), lambda t: t.nome,
+             lambda t: url_for("turmas.detalhe", id=t.id), lambda t: t.quando or t.curso or "", Turma.nome)
     procurar("Alunos", Aluno, ("nome", "email", "telefone", "turma"), lambda a: a.nome,
              lambda a: url_for("alunos.ficha", id=a.id), lambda a: a.turma or a.telefone or "", Aluno.nome)
     procurar("Catálogo", Produto, ("nome", "categoria", "descricao"), lambda p: p.nome,

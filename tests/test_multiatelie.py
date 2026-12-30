@@ -30,8 +30,8 @@ from app import create_app  # noqa: E402
 from app.extensions import db  # noqa: E402
 from app.models import (  # noqa: E402
     Aluno, Atelie, Cliente, Consumo, Despesa, Esmalte, Fornada, Fornecedor, Forno, ItemOrcamento, ItemPrecificacao,
-    Material, MensagemAssistente, Mensalidade, Orcamento, Precificacao, Produto, Professor, QueimaTerceiro, Usuario,
-    Venda,
+    Material, MensagemAssistente, Mensalidade, Orcamento, Precificacao, Produto, Professor, QueimaTerceiro, Turma,
+    Usuario, Venda,
 )
 from app.tenancy import SemAtelieError, com_atelie, sem_filtro  # noqa: E402
 
@@ -43,7 +43,7 @@ MODELO_DO_MODULO = {
     "alunos": Aluno, "clientes": Cliente, "consumos": Consumo, "despesas": Despesa, "esmaltes": Esmalte,
     "estoque": Material, "fornadas": Fornada, "fornos": Forno, "mensalidades": Mensalidade, "produtos": Produto,
     "professores": Professor, "queimas": QueimaTerceiro, "vendas": Venda,
-    "fornecedores": Fornecedor, "orcamentos": Orcamento, "precificacao": Precificacao,
+    "fornecedores": Fornecedor, "orcamentos": Orcamento, "precificacao": Precificacao, "turmas": Turma,
 }
 
 
@@ -67,6 +67,7 @@ def _marcadores(letra):
         Esmalte(nome=f"Marcador-{letra}-esmalte"),
         Despesa(descricao=f"Marcador-{letra}-despesa", categoria="Outros", valor=Decimal("1"), vencimento=hoje),
         Fornecedor(nome=f"Marcador-{letra}-fornecedor", ativo=True),
+        Turma(nome=f"Marcador-{letra}-turma", ativa=True),
     ])
     produto = Produto.query.filter_by(nome=f"Marcador-{letra}-produto").one()
     material = Material.query.filter_by(nome=f"Marcador-{letra}-material").one()
@@ -857,7 +858,7 @@ class TesteMultiAtelie(unittest.TestCase):
         self.assertIn("José Ávila Cerâmicas", c.get("/buscar?q=97654").get_data(as_text=True))  # pedaço do telefone
         self.assertIn(f"Venda #{venda_b}", c.get(f"/buscar?q=%23{venda_b}").get_data(as_text=True))
         html = c.get("/buscar?q=marcador").get_data(as_text=True)
-        for tipo in ("cliente", "aluno", "produto", "material", "fornecedor", "professor", "precificacao"):
+        for tipo in ("cliente", "aluno", "produto", "material", "fornecedor", "professor", "precificacao", "turma"):
             self.assertIn(f"Marcador-B-{tipo}", html)
         self.assertNotIn("Marcador-A-", html)
         # nome de tela leva até ela; equipe não vê telas de administrador

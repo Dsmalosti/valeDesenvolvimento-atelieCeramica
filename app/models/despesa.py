@@ -19,6 +19,35 @@ CATEGORIAS_DESPESA = [
 ]
 
 
+# O formulário muda conforme a categoria (rótulo do favorecido, campos que aparecem e exemplo de descrição).
+#   favorecido: rótulo do campo "Fornecedor" (None = esconde)  material: mostra "Compra de material"
+#   professor: escolhe o professor  repetir: oferece lançar também nos próximos meses  data: rótulo da data
+FORMULARIO_POR_CATEGORIA = {
+    "Material": {"favorecido": "Fornecedor", "material": True, "data": "Data da compra",
+                 "exemplo": "Ex.: Argila branca 20 kg (vazio = nome do material)"},
+    "Aluguel": {"favorecido": "Locador / imobiliária", "repetir": True, "data": "Vencimento",
+                "exemplo": "Ex.: Aluguel janeiro (vazio = Aluguel mm/aaaa)"},
+    "Energia": {"favorecido": "Distribuidora de energia", "repetir": True, "data": "Vencimento",
+                "exemplo": "Ex.: Conta de luz janeiro"},
+    "Água": {"favorecido": "Companhia de água", "repetir": True, "data": "Vencimento",
+             "exemplo": "Ex.: Conta de água janeiro"},
+    "Internet/telefone": {"favorecido": "Operadora", "repetir": True, "data": "Vencimento",
+                          "exemplo": "Ex.: Internet fibra"},
+    "Professores/salários": {"favorecido": None, "professor": True, "repetir": True, "data": "Data do pagamento",
+                             "exemplo": "Vazio = Pagamento + nome do professor + mês"},
+    "Impostos/taxas": {"favorecido": "Órgão (Prefeitura, Receita, DAS...)", "repetir": True, "data": "Vencimento",
+                       "exemplo": "Ex.: DAS MEI, IPTU parcela 3"},
+    "Manutenção": {"favorecido": "Prestador do serviço", "data": "Data do serviço",
+                   "exemplo": "Ex.: Troca de resistência do forno"},
+    "Marketing": {"favorecido": "Empresa / plataforma", "data": "Data",
+                  "exemplo": "Ex.: Impulsionamento Instagram"},
+    "Embalagens/frete": {"favorecido": "Fornecedor / transportadora", "material": True, "data": "Data da compra",
+                         "exemplo": "Ex.: Caixas e plástico bolha, frete da argila"},
+    "Outros": {"favorecido": "Fornecedor / favorecido", "data": "Vencimento / data da compra",
+               "exemplo": "Ex.: Café e limpeza"},
+}
+
+
 class Despesa(AtelieMixin, TimestampMixin, db.Model):
     """Conta do ateliê. Sem data de pagamento = conta a pagar."""
 

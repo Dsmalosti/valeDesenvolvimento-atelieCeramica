@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ turma.nome }}{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>{{ turma.nome }}</h1>
+  <div class="acoes">
+    <a href="{{ url_for('presencas.chamada', turma=turma.nome) }}" class="botao">Fazer chamada</a>
+    <a href="{{ url_for('alunos.novo', turma=turma.nome) }}" class="botao secundario">+ Matricular aluno</a>
+    <a href="{{ url_for('turmas.editar', id=turma.id) }}" class="botao secundario">Editar</a>
+  </div>
+</header>
+
+<div class="grade-2">
+  <div class="cartao">
+    <h2>Dados da turma</h2>
+    <dl class="dados">
+      <dt>Curso</dt><dd>{{ turma.curso or '-' }}</dd>
+      <dt>Dia e horário</dt><dd>{{ turma.quando or '-' }}</dd>
+      <dt>Professor</dt><dd>{{ turma.professor.nome if turma.professor else '-' }}</dd>
+      <dt>Alunos</dt><dd>{{ alunos|length }}{% if turma.vagas %} de {{ turma.vagas }} vagas{% endif %}</dd>
+      {% if current_user.is_admin %}<dt>Mensalidade</dt><dd>{{ turma.mensalidade|moeda if turma.mensalidade is not none else '-' }}</dd>{% endif %}
+      <dt>Observações</dt><dd>{{ turma.observacoes or '-' }}</dd>
+      <dt>Situação</dt><dd>{% if turma.ativa %}<span class="etiqueta verde">Ativa</span>{% else %}<span class="etiqueta cinza">Encerrada</span>{% endif %}</dd>
+    </dl>
+  </div>
+
+  <div class="cartao">
+    <h2>Incluir alunos sem turma</h2>
+    {% if sem_turma %}
+    <form method="post" action="{{ url_for('turmas.incluir', id=turma.id) }}" class="lista-escolha">
+      {{ csrf_campo() }}
+      {% for a in sem_turma %}
+        <label class="campo check"><input type="checkbox" name="aluno_id" value="{{ a.id }}"><span>{{ a.nome }}</span></label>
+      {% endfor %}
+      <button type="submit" class="botao">Incluir na turma</button>
+    </form>
+    {% else %}
+    <p class="vazio">Todos os alunos ativos já têm turma. Para trocar alguém de turma, edite o aluno.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="cartao">
+  <h2>Alunos da turma</h2>
+  <div class="tabela">
+  <table>
+    <thead><tr><th>Aluno</th><th>Telefone</th><th class="num">Aulas no mês</th><th>Mensalidades</th><th></th></tr></thead>
+    <tbody>
+    {% for a in alunos %}
+      <tr>
+        <td><a href="{{ url_for('alunos.ficha', id=a.id) }}">{{ a.nome }}</a></td>
+        <td>{{ a.telefone or '-' }}</td>
+        <td class="num">{{ aulas_mes.get(a.id, 0) }}</td>
+        <td>{% set atrasadas = a.mensalidades_atrasadas %}{% if atrasadas %}<span class="etiqueta vermelha">{{ atrasadas }} atrasada(s)</span>{% else %}<span class="etiqueta verde">em dia</span>{% endif %}</td>
+        <td class="acoes">
+          <form method="post" action="{{ url_for('turmas.retirar', id=turma.id, aluno_id=a.id) }}" class="inline" onsubmit="return confirm('Tirar {{ a.nome }} desta turma?')">
+            {{ csrf_campo() }}<button type="submit" class="link perigo">Tirar da turma</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="vazio">Nenhum aluno nesta turma ainda.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% if not alunos %}
+<div class="acoes-rodape">{{ m.excluir(url_for('turmas.excluir', id=turma.id), 'Excluir a turma ' ~ turma.nome ~ '?') }}</div>
+{% endif %}
+{% endblock %}

@@ -16,6 +16,23 @@ def nomes_fornecedores():
     return [f.nome for f in Fornecedor.query.filter_by(ativo=True).order_by(Fornecedor.nome)]
 
 
+CATEGORIA_POR_DESPESA = {"Material": "Matérias-primas", "Manutenção": "Fornos e manutenção",
+                         "Embalagens/frete": "Embalagens"}
+
+
+def garantir_fornecedor(nome, categoria_despesa=None):
+    """Nome digitado numa compra ou material que ainda não está em Fornecedores: cadastra na hora.
+    Devolve True se criou um fornecedor novo."""
+    nome = (nome or "").strip()
+    if not nome:
+        return False
+    if Fornecedor.query.filter(_do_fornecedor(Fornecedor.nome, nome)).first():
+        return False
+    db.session.add(Fornecedor(nome=nome[:120], ativo=True,
+                              categoria=CATEGORIA_POR_DESPESA.get(categoria_despesa)))
+    return True
+
+
 def _do_fornecedor(coluna, nome):
     return func.lower(func.trim(coluna)) == nome.strip().lower()
 

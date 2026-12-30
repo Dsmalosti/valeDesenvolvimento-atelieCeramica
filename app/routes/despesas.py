@@ -4,14 +4,14 @@ from decimal import Decimal
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
-from ..models import Despesa, Material
-from ..models.despesa import CATEGORIAS_DESPESA
+from ..models import Despesa, Material, Professor
+from ..models.despesa import CATEGORIAS_DESPESA, FORMULARIO_POR_CATEGORIA
 from ..models.venda import FORMAS_PAGAMENTO
 from ..seguranca import admin_obrigatorio, url_interna
 from ..services.despesas import desfazer_entrada, repetir, salvar_despesa
 from ..services.mensalidades import ler_competencia
 from ..services.relatorios import fim_do_mes
-from ..utils import data, texto
+from ..utils import data, inteiro, texto
 
 bp = Blueprint("despesas", __name__, url_prefix="/despesas")
 
@@ -36,6 +36,8 @@ def _render_form(despesa):
         despesa=despesa,
         categorias=CATEGORIAS_DESPESA,
         materiais=materiais,
+        professores=Professor.query.filter_by(ativo=True).order_by(Professor.nome).all(),
+        regras=FORMULARIO_POR_CATEGORIA,
         formas=FORMAS_PAGAMENTO,
         hoje=date.today(),
     )
@@ -85,8 +87,16 @@ def nova():
         try:
             salvar_despesa(despesa, request.form)
             db.session.add(despesa)
+            meses = 0
+            if FORMULARIO_POR_CATEGORIA.get(despesa.categoria, {}).get("repetir"):
+                meses = max(0, min(inteiro(request.form, "repetir_meses") or 0, 11))
+            ultima = despesa
+            for _ in range(meses):
+                ultima = repetir(ultima)
             db.session.commit()
             extra = " e entrada no estoque feita" if despesa.entrou_estoque else ""
+            if meses:
+                extra += f", e também nos próximos {meses} meses" if meses > 1 else ", e também no mês seguinte"
             flash(f"Despesa lançada{extra}.", "sucesso")
             return redirect(url_for("despesas.listar", mes=despesa.vencimento.strftime("%Y-%m")))
         except ValueError as e:

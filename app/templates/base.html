@@ -27,7 +27,8 @@
       ('produtos', 'produtos.listar', 'image', 'Catálogo'),
       ('precificacao', 'precificacao.listar', 'calculator', 'Precificação'),
     ], false),
-    ('Escola', [
+    ('Cursos', [
+      ('turmas', 'turmas.listar', 'clock', 'Turmas'),
       ('alunos', 'alunos.listar', 'user', 'Alunos'),
       ('presencas', 'presencas.chamada', 'user-check', 'Chamada'),
       ('mensalidades', 'mensalidades.listar', 'calendar', 'Mensalidades'),
@@ -122,10 +123,14 @@
   {% set ep = request.endpoint or '' %}
   <nav class="barra-inferior" aria-label="Atalhos">
     <a href="{{ url_for('main.painel') }}" class="{{ 'ativo' if ep == 'main.painel' }}">{{ icone('home') }}<span>Painel</span></a>
-    <a href="{{ url_for('vendas.listar') }}" class="{{ 'ativo' if secao in ('vendas', 'orcamentos', 'clientes') and ep != 'vendas.nova' }}">{{ icone('cash') }}<span>Vendas</span></a>
+    <a href="{{ url_for('turmas.listar') }}" class="{{ 'ativo' if secao in ('turmas', 'presencas', 'alunos', 'mensalidades', 'consumos', 'professores') }}">{{ icone('users') }}<span>Cursos</span></a>
     <a href="{{ url_for('vendas.nova') }}" class="principal {{ 'ativo' if ep == 'vendas.nova' }}" aria-label="Nova venda">{{ icone('plus') }}<span>Vender</span></a>
-    <a href="{{ url_for('presencas.chamada') }}" class="{{ 'ativo' if secao in ('presencas', 'alunos', 'mensalidades') }}">{{ icone('user-check') }}<span>Escola</span></a>
-    <button type="button" data-abrir-menu aria-controls="menu-lateral" aria-expanded="false">{{ icone('menu') }}<span>Menu</span></button>
+    <a href="{{ url_for('fornos.listar') }}" class="{{ 'ativo' if secao in ('fornos', 'fornadas', 'queimas') }}">{{ icone('bolt') }}<span>Fornos</span></a>
+    {% if current_user.is_admin %}
+    <a href="{{ url_for('financeiro.resumo') }}" class="{{ 'ativo' if secao in ('financeiro', 'despesas') }}">{{ icone('trend') }}<span>Finanças</span></a>
+    {% else %}
+    <a href="{{ url_for('vendas.listar') }}" class="{{ 'ativo' if secao in ('vendas', 'orcamentos', 'clientes') and ep != 'vendas.nova' }}">{{ icone('cash') }}<span>Vendas</span></a>
+    {% endif %}
   </nav>
   {% endif %}
   <script>
