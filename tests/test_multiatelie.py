@@ -49,6 +49,8 @@ MODELO_DO_MODULO = {
 
 class ConfigTeste(Config):
     TESTING = True
+    # banco temporário sempre (outro arquivo de teste pode ter importado o config antes deste)
+    SQLALCHEMY_DATABASE_URI = os.environ["DATABASE_URL"]
     IA_PROVEDOR = "nenhum"      # nunca chama IA de verdade nos testes
     ANTHROPIC_API_KEY = None
     WHATSAPP_TOKEN = None

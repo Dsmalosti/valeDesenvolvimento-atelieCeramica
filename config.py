@@ -25,7 +25,7 @@ EM_PRODUCAO = bool(os.getenv("RENDER")) or os.getenv("PRODUCAO") == "1"
 
 class Config:
     # nome do sistema (aparece no menu, no login, no título das abas e no ícone do celular)
-    NOME_SISTEMA = os.getenv("NOME_SISTEMA", "Domus Argillae")
+    NOME_SISTEMA = os.getenv("NOME_SISTEMA", "Creare Ateliê")
 
     # cores do sistema: um dos arquivos de app/static/css/temas/ ("verde-branco", "pine", "verde-dourado", "terracota" ou "argila-azul")
     TEMA = os.getenv("TEMA", "verde-branco")

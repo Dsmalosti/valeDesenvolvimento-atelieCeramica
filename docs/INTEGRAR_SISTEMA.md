@@ -3,14 +3,14 @@
 O painel **não acessa o banco** de nenhum sistema. Cada sistema expõe uma pequena API em `/api/painel/...`
 e o painel só conversa com ela. Se o painel um dia vazar, quem pegar não ganha a senha de nenhum banco.
 
-O Domus Argillae já tem essa API pronta (`app/painel_api.py`). Para a Academia, o Annymus ou outro sistema,
+O Creare Ateliê já tem essa API pronta (`app/painel_api.py`). Para a Academia, o Annymus ou outro sistema,
 copie a ideia seguindo o contrato abaixo.
 
 ## 1. Chave
 
 - Uma chave por sistema, com no mínimo 32 caracteres:
   `python -c "import secrets; print(secrets.token_urlsafe(48))"`
-- No **painel**: variável `CHAVE_<IDENTIFICADOR>` (ex.: `CHAVE_DOMUS_ARGILLAE`, `CHAVE_ACADEMIA`).
+- No **painel**: variável `CHAVE_<IDENTIFICADOR>` (ex.: `CHAVE_CREARE_ATELIE`, `CHAVE_ACADEMIA`).
 - No **sistema**: variável `PAINEL_CENTRAL_CHAVE` com a **mesma** chave.
 - Sem a variável no sistema, a API responde 404 (fica desligada).
 
@@ -41,7 +41,7 @@ Todas respondem JSON com `Cache-Control: no-store`.
 
 ### `GET /api/painel/status`
 ```json
-{"ok": true, "sistema": "Domus Argillae", "versao": "a1b2c3d", "banco": "ok", "horario": "2026-12-10T23:00:00Z"}
+{"ok": true, "sistema": "Creare Ateliê", "versao": "a1b2c3d", "banco": "ok", "horario": "2026-12-10T23:00:00Z"}
 ```
 `banco` diferente de `"ok"` deixa a bolinha amarela no painel.
 
@@ -65,7 +65,7 @@ datas no formato ISO (`2026-12-09T18:30`, em UTC) aparecem no horário de Brasí
 ```json
 {"ok": true, "cliente": { ...mesmo formato de cima... }}
 ```
-Bloquear deve impedir os usuários daquele cliente de usar o sistema (no Domus, eles saem na próxima tela).
+Bloquear deve impedir os usuários daquele cliente de usar o sistema (no Creare, eles saem na próxima tela).
 Cliente inexistente → `404 {"ok": false, "erro": "Cliente não encontrado."}`.
 
 ## 4. Cadastrar no painel

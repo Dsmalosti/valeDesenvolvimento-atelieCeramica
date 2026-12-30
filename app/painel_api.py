@@ -88,7 +88,7 @@ def status():
     commit = os.getenv("RENDER_GIT_COMMIT", "")
     return jsonify({
         "ok": banco == "ok",
-        "sistema": current_app.config.get("NOME_SISTEMA", "Domus Argillae"),
+        "sistema": current_app.config.get("NOME_SISTEMA", "Creare Ateliê"),
         "versao": commit[:7] or "local",
         "banco": banco,
         "horario": datetime.utcnow().isoformat(timespec="seconds") + "Z",

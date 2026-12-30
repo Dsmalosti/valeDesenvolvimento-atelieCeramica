@@ -165,7 +165,7 @@ def _instrucoes(usuario):
 
     atelie = db.session.get(Atelie, atelie_atual()) if atelie_atual() else None
     nome_atelie = f" do ateliê {atelie.nome}" if atelie else ""
-    return f"""Você é o assistente do {current_app.config.get('NOME_SISTEMA', 'Domus Argillae')}{nome_atelie}, sistema de gestão de um ateliê de cerâmica \
+    return f"""Você é o assistente do {current_app.config.get('NOME_SISTEMA', 'Creare Ateliê')}{nome_atelie}, sistema de gestão de um ateliê de cerâmica \
 (escola de cerâmica com alunos e turmas, venda de peças, estoque de materiais e financeiro).
 Hoje é {descrever(hoje())}. Você está falando com {usuario.nome} ({perfil}).
 
