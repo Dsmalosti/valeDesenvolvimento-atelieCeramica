@@ -1,14 +1,14 @@
 from decimal import Decimal
 
 from ..extensions import db
-from .base import TimestampMixin
+from .base import AtelieMixin, TimestampMixin
 
 TIPOS_FORNO = ["Elétrico", "Gás", "Lenha", "Outro"]
 TIPOS_QUEIMA = ["Biscoito", "Esmalte", "Raku", "Terceira queima", "Outra"]
 STATUS_FORNADA = ["Planejada", "Em andamento", "Concluída", "Cancelada"]
 
 
-class Forno(TimestampMixin, db.Model):
+class Forno(AtelieMixin, TimestampMixin, db.Model):
     __tablename__ = "fornos"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -26,7 +26,7 @@ class Forno(TimestampMixin, db.Model):
         return f"<Forno {self.nome}>"
 
 
-class Fornada(TimestampMixin, db.Model):
+class Fornada(AtelieMixin, TimestampMixin, db.Model):
     """Uma queima. Os custos por kg e por m³ saem daqui."""
 
     __tablename__ = "fornadas"

@@ -1,8 +1,8 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
-from ..models import ItemVenda, Produto
-from ..utils import checkbox, decimal, inteiro, texto
+from ..models import ItemOrcamento, ItemVenda, Precificacao, Produto
+from ..utils import checkbox, com_proximo_passo, decimal, inteiro, texto
 
 bp = Blueprint("produtos", __name__, url_prefix="/produtos")
 
@@ -40,7 +40,8 @@ def novo():
             _preencher(produto, request.form)
             db.session.add(produto)
             db.session.commit()
-            flash("Produto cadastrado.", "sucesso")
+            flash(com_proximo_passo("Produto cadastrado.", "Calcular o preço certo desta peça",
+                                    url_for("precificacao.nova", produto_id=produto.id)), "sucesso")
             return redirect(url_for("produtos.listar"))
         except ValueError as e:
             flash(str(e), "erro")
@@ -68,6 +69,11 @@ def excluir(id):
     if ItemVenda.query.filter_by(produto_id=produto.id).first():
         flash("Este produto aparece em vendas. Desative-o em vez de excluir.", "erro")
         return redirect(url_for("produtos.listar"))
+    # orçamentos e precificações guardam a descrição: só perdem a ligação com o catálogo
+    for item in ItemOrcamento.query.filter_by(produto_id=produto.id):
+        item.produto_id = None
+    for prec in Precificacao.query.filter_by(produto_id=produto.id):
+        prec.produto_id = None
     db.session.delete(produto)
     db.session.commit()
     flash("Produto excluído.", "sucesso")

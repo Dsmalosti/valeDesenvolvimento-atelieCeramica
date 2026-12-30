@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "orcamentos/_status.html" as st %}
+{% block titulo %}Orçamentos{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Orçamentos", url_for('orcamentos.novo'), "Novo orçamento") }}
+
+<form class="filtros" method="get">
+  <input type="search" name="q" value="{{ busca }}" placeholder="Buscar pelo cliente ou observações">
+  <select name="status">
+    <option value="">Todas as situações</option>
+    {% for s in status_lista %}<option {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <button class="botao secundario">Filtrar</button>
+</form>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Itens</th><th class="num">Total</th><th>Validade</th><th>Situação</th><th></th></tr></thead>
+  <tbody>
+  {% for o in orcamentos %}
+    <tr>
+      <td><a href="{{ url_for('orcamentos.detalhe', id=o.id) }}">#{{ o.id }}</a></td>
+      <td>{{ o.data|data_br }}</td>
+      <td>{{ o.para_quem }}</td>
+      <td>{{ o.itens|map(attribute='descricao')|join(', ')|truncate(60) }}</td>
+      <td class="num">{{ o.total|moeda }}</td>
+      <td>{{ o.validade|data_br }}</td>
+      <td>{{ st.etiqueta(o) }}</td>
+      <td class="acoes">
+        <a href="{{ url_for('orcamentos.detalhe', id=o.id) }}">Abrir</a>
+        {% if o.status != 'Convertido' %}<a href="{{ url_for('orcamentos.editar', id=o.id) }}">Editar</a>{% endif %}
+        {{ m.excluir(url_for('orcamentos.excluir', id=o.id), 'Excluir o orçamento #' ~ o.id ~ '?') }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="vazio">Nenhum orçamento{{ ' com esse filtro' if status or busca }}.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

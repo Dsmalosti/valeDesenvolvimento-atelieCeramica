@@ -309,7 +309,7 @@ def interpretar(texto):
         intencao["acao"] = "repor"
         return intencao
 
-    if _tem(PALAVRAS_CONSULTA, t2) or qtd is None:
+    if _tem(PALAVRAS_CONSULTA, t2):
         intencao["acao"] = "consultar"
         nome = re.sub(rf"\b(?:{PALAVRAS_CONSULTA})\b", " ", t2)
         nome = re.sub(rf"\b(?:{RE_UNIDADE})\b", " ", nome)

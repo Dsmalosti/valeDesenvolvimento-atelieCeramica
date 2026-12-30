@@ -11,7 +11,8 @@
     {{ m.campo('quantidade', 'Quantidade atual', material.quantidade, tipo='number', passo='0.001') }}
     {{ m.campo('estoque_minimo', 'Estoque mínimo', material.estoque_minimo, tipo='number', passo='0.001', dica='Abaixo disso aparece o aviso de reposição') }}
     {{ m.campo('custo_unitario', 'Custo por unidade (R$)', material.custo_unitario, tipo='number', passo='0.01') }}
-    {{ m.campo('fornecedor', 'Fornecedor', material.fornecedor) }}
+    {{ m.campo('fornecedor', 'Fornecedor', material.fornecedor, lista='lista-fornecedores', dica='Cadastre em Fornecedores para aparecer aqui') }}
+    {{ m.lista_fornecedores() }}
     {{ m.area('observacoes', 'Observações', material.observacoes) }}
     {{ m.botoes(url_for('estoque.listar')) }}
   </form>

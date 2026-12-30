@@ -24,6 +24,7 @@
       <td>{{ m.status(p.ativo) }}</td>
       <td class="acoes">
         <a href="{{ url_for('produtos.editar', id=p.id) }}">Editar</a>
+        <a href="{{ url_for('precificacao.nova', produto_id=p.id) }}" title="Calcular custo e preço desta peça">Precificar</a>
         {{ m.excluir(url_for('produtos.excluir', id=p.id), 'Excluir o produto ' ~ p.nome ~ '?') }}
       </td>
     </tr>

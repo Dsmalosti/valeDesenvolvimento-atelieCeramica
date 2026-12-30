@@ -2,7 +2,7 @@ import calendar
 from datetime import date
 
 from ..extensions import db
-from .base import TimestampMixin
+from .base import AtelieMixin, TimestampMixin
 
 DIA_VENCIMENTO_PADRAO = 10
 
@@ -13,7 +13,7 @@ def vencimento_no_mes(competencia, dia):
     return competencia.replace(day=min(dia or DIA_VENCIMENTO_PADRAO, ultimo_dia))
 
 
-class Mensalidade(TimestampMixin, db.Model):
+class Mensalidade(AtelieMixin, TimestampMixin, db.Model):
     __tablename__ = "mensalidades"
     __table_args__ = (db.UniqueConstraint("aluno_id", "competencia", name="uq_mensalidade_aluno_mes"),)
 

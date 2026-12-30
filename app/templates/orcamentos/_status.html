@@ -1,0 +1,4 @@
+{% macro etiqueta(orc) -%}
+{% if orc.vencido %}<span class="etiqueta cinza" title="Passou da validade">Vencido</span>
+{% else %}<span class="etiqueta {{ {'Aberto': 'amarela', 'Aprovado': 'verde', 'Recusado': 'vermelha', 'Convertido': 'verde'}.get(orc.status, '') }}">{{ orc.status }}</span>{% endif %}
+{%- endmacro %}

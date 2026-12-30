@@ -1,0 +1,37 @@
+/* Tema "terracota": marrom café #5B3F31, vermelho terracota #E63A2B e creme #F5DEB3.
+   Menu marrom, item ativo creme, botões vermelhos, páginas em creme claro. Para usar: TEMA=terracota no .env.
+   Contrastes: branco/botão 5,6:1 · creme/marrom 7,3:1 · títulos dos grupos 4,5:1 · texto corrido 14,4:1. */
+:root {
+  --primaria: #5B3F31;        /* títulos e textos fortes */
+  --primaria-hover: #48311F;
+  --dourado: #F5DEB3;         /* nome antigo do "destaque" */
+  --vermelho-marca: #E63A2B;
+  --acao: #C2301F;            /* botões principais: o vermelho um pouco mais fechado para o texto branco ler bem */
+  --acao-hover: #A32616;
+  --dourado-escuro: #B02A1C;  /* links sobre fundo claro (6,6:1) */
+  --creme: #FBF3E4;           /* fundo das páginas */
+  --areia: #F5DEB3;           /* cabeçalho de tabela, etiquetas */
+  --borda: #EAD7B8;
+  --texto: #2E1F17;           /* texto corrido: marrom quase preto */
+  --suave: #6E5A4E;           /* texto secundário */
+  --verde: #2E7D4F;           /* estado pago/ok */
+  --vermelho: #B02A1C;        /* erro/atraso */
+  --amarelo: #7A5600;
+  --barro: var(--dourado-escuro);
+  --foco: 0 0 0 3px rgba(230, 58, 43, .30);
+  --foco-borda: #E63A2B;
+
+  /* menu lateral */
+  --menu-fundo: #5B3F31;
+  --menu-texto: #F5DEB3;
+  --menu-grupo: #C9AE90;
+  --menu-ativo-fundo: #F5DEB3;
+  --menu-ativo-texto: #5B3F31;
+  --menu-destaque: #FFB4A8;
+  --menu-destaque-fundo: rgba(230, 58, 43, .28);
+
+  /* tela de login */
+  --login-fundo: #5B3F31;
+  --login-brilho-1: rgba(245, 222, 179, .10);   /* só tons de marrom, sem vermelho */
+  --login-brilho-2: rgba(0, 0, 0, .18);
+}

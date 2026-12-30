@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if atelie.id else 'Novo' }} ateliê{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho('Editar ateliê' if atelie.id else 'Novo ateliê') }}
+<div class="cartao">
+  <form method="post" class="formulario" autocomplete="off">
+    {{ m.campo('nome', 'Nome do ateliê', atelie.nome, obrigatorio=true) }}
+    {{ m.campo('responsavel', 'Responsável', atelie.responsavel) }}
+    {{ m.campo('telefone', 'Telefone', atelie.telefone) }}
+    {{ m.campo('email', 'E-mail de contato', atelie.email, tipo='email') }}
+    {% if atelie.id %}
+      {{ m.check('ativo', 'Ateliê ativo (desmarque para bloquear o acesso dos usuários dele)', atelie.ativo) }}
+    {% endif %}
+    {{ m.area('observacoes', 'Observações', atelie.observacoes) }}
+
+    {% if admin is not none %}
+    <fieldset class="largo">
+      <legend>Primeiro administrador do ateliê</legend>
+      <p class="suave">É quem vai entrar no sistema pelo ateliê e cadastrar a equipe em Usuários.</p>
+      <div class="formulario">
+        {{ m.campo('admin_nome', 'Nome', admin.nome, obrigatorio=true) }}
+        {{ m.campo('admin_email', 'E-mail (login)', admin.email, tipo='email', obrigatorio=true) }}
+        {{ m.campo('admin_senha', 'Senha', tipo='password', obrigatorio=true, dica='Mínimo de 8 caracteres') }}
+        {{ m.campo('admin_confirmacao', 'Confirme a senha', tipo='password', obrigatorio=true) }}
+      </div>
+    </fieldset>
+    {% endif %}
+    {{ m.botoes(url_for('atelies.listar')) }}
+  </form>
+</div>
+{% endblock %}

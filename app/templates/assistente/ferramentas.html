@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titulo %}O que o assistente faz{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>O que o assistente faz</h1>
+  <a href="{{ url_for('assistente.conversa') }}" class="botao secundario pequeno">Voltar à conversa</a>
+</header>
+
+<p class="introducao">
+  Cada ferramenta tem um <strong>nome</strong> (usado pela IA), uma <strong>descrição</strong> (a IA lê para decidir quando usar)
+  e <strong>campos</strong> (o que ela precisa saber; os marcados com * são obrigatórios: sem eles o assistente pergunta).
+  <strong>Ações</strong> mostram um resumo e só gravam depois do SIM; <strong>consultas</strong> respondem na hora.
+  {% if modo != 'ia' %}<br><span class="etiqueta amarela">Modo simples</span> sem IA configurada, todas funcionam com frases diretas, como as dos exemplos.{% endif %}
+</p>
+
+{% for area, lista in areas %}
+<section class="ferramentas-area">
+  <h2>{{ area }}</h2>
+  <div class="ferramentas-grade">
+  {% for f in lista %}
+    <article class="cartao ferramenta">
+      <header>
+        <h3>{{ f.titulo }}</h3>
+        <div class="ferramenta-etiquetas">
+          <span class="etiqueta {{ 'verde' if f.tipo == 'acao' else 'cinza' }}">{{ 'Ação' if f.tipo == 'acao' else 'Consulta' }}</span>
+          {% if f.so_admin %}<span class="etiqueta amarela">Só admin</span>{% endif %}
+        </div>
+      </header>
+      <code class="ferramenta-nome">{{ f.nome }}</code>
+      <p>{{ f.descricao }}</p>
+      {% set campos = f.lista_campos() %}
+      {% if campos %}
+      <table class="ferramenta-campos">
+        <thead><tr><th>Campo</th><th>Tipo</th><th>Para que serve</th></tr></thead>
+        <tbody>
+        {% for nome, tipo, descricao, obrigatorio in campos %}
+          <tr>
+            <td><code>{{ nome }}</code>{% if obrigatorio %} <strong title="obrigatório">*</strong>{% endif %}</td>
+            <td class="ferramenta-tipo">{{ tipo }}</td>
+            <td>{{ descricao or '—' }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="suave">Sem campos.</p>
+      {% endif %}
+      {% if f.exemplos %}
+      <p class="ferramenta-exemplos">Exemplos: {% for e in f.exemplos %}<em>“{{ e }}”</em>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+      {% endif %}
+    </article>
+  {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

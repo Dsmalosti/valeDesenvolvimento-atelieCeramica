@@ -2,11 +2,14 @@
 {% import "_macros.html" as m %}
 {% block titulo %}Mensalidades{% endblock %}
 {% block conteudo %}
-{% set voltar = 'aluno' if aluno else 'mes' %}
+{% set voltar = 'aluno' if aluno else ('atrasadas' if not aluno and competencia is none else 'mes') %}
+{% set todas_atrasadas = not aluno and competencia is none %}
 <header class="topo">
-  <h1>{% if aluno %}Mensalidades de {{ aluno.nome }}{% else %}Mensalidades de {{ competencia.strftime('%m/%Y') }}{% endif %}</h1>
+  <h1>{% if aluno %}Mensalidades de {{ aluno.nome }}{% elif todas_atrasadas %}Mensalidades atrasadas{% else %}Mensalidades de {{ competencia.strftime('%m/%Y') }}{% endif %}</h1>
   <div class="acoes">
-    {% if aluno %}
+    {% if todas_atrasadas %}
+      <a href="{{ url_for('mensalidades.listar') }}" class="botao secundario">Ver por mês</a>
+    {% elif aluno %}
       <a href="{{ url_for('mensalidades.listar') }}" class="botao secundario">Ver por mês</a>
       <a href="{{ url_for('mensalidades.nova', aluno_id=aluno.id, voltar='aluno') }}" class="botao">+ Lançar mensalidade</a>
     {% else %}
@@ -24,6 +27,8 @@
 <form class="filtros" method="get">
   {% if aluno %}
     <input type="hidden" name="aluno_id" value="{{ aluno.id }}">
+  {% elif todas_atrasadas %}
+    <span style="color:var(--suave)">Todas as atrasadas, de qualquer mês.</span>
   {% else %}
     <label>Mês<input type="month" name="mes" value="{{ competencia.strftime('%Y-%m') }}"></label>
   {% endif %}
@@ -46,7 +51,7 @@
 <div class="tabela">
 <table>
   <thead><tr>
-    <th>{{ 'Mês' if aluno else 'Aluno' }}</th><th class="num">Valor</th><th>Vencimento</th><th>Situação</th><th>Pagamento</th><th></th>
+    <th>{{ 'Mês' if aluno else 'Aluno' }}</th>{% if todas_atrasadas %}<th>Mês</th>{% endif %}<th class="num">Valor</th><th>Vencimento</th><th>Situação</th><th>Pagamento</th><th></th>
   </tr></thead>
   <tbody>
   {% for mens in mensalidades %}
@@ -55,6 +60,7 @@
         {% if aluno %}{{ mens.competencia.strftime('%m/%Y') }}
         {% else %}<a href="{{ url_for('mensalidades.listar', aluno_id=mens.aluno_id) }}">{{ mens.aluno.nome }}</a>{% endif %}
       </td>
+      {% if todas_atrasadas %}<td>{{ mens.competencia.strftime('%m/%Y') }}</td>{% endif %}
       <td class="num">{{ mens.valor|moeda }}</td>
       <td>{{ mens.vencimento|data_br }}</td>
       <td>
@@ -85,8 +91,9 @@
       </td>
     </tr>
   {% else %}
-    <tr><td colspan="6" class="vazio">
+    <tr><td colspan="{{ 7 if todas_atrasadas else 6 }}" class="vazio">
       {% if aluno %}Nenhuma mensalidade para este aluno.
+      {% elif todas_atrasadas %}Nenhuma mensalidade atrasada. Tudo em dia!
       {% else %}Nenhuma mensalidade neste mês. Use <strong>Gerar mensalidades do mês</strong> para criar a de todos os alunos ativos.{% endif %}
     </td></tr>
   {% endfor %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Precificação{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Precificação", url_for('precificacao.nova'), "Precificar peça") }}
+
+<p class="introducao">Calcule quanto cada peça custa de verdade (materiais, queima, seu tempo e uma parte dos gastos do ateliê) e por quanto vender para ter o lucro que você quer.</p>
+
+<form class="filtros" method="get">
+  <input type="search" name="q" value="{{ busca }}" placeholder="Buscar peça">
+  <button class="botao secundario">Buscar</button>
+</form>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Peça</th><th class="num">Custo total</th><th class="num">Preço</th><th class="num">Lucro por peça</th><th class="num">Margem</th><th>No catálogo</th><th></th></tr></thead>
+  <tbody>
+  {% for p in lista %}
+    <tr>
+      <td><a href="{{ url_for('precificacao.detalhe', id=p.id) }}">{{ p.nome }}</a></td>
+      <td class="num">{{ p.custo_total|moeda }}</td>
+      <td class="num"><strong>{{ p.preco|moeda if p.preco is not none else '-' }}</strong></td>
+      <td class="num">{% if p.lucro is not none %}<span style="color:{{ 'var(--vermelho)' if p.lucro < 0 else 'inherit' }}">{{ p.lucro|moeda }}</span>{% else %}-{% endif %}</td>
+      <td class="num">{{ (p.margem_real|numero(0) ~ '%') if p.margem_real is not none else '-' }}</td>
+      <td>
+        {% if p.produto %}
+          {{ p.produto.nome }}
+          {% if p.preco is not none and p.produto.preco|round(2) != p.preco|round(2) %}<span class="etiqueta amarela" title="O catálogo está com {{ p.produto.preco|moeda }}">preço diferente</span>{% endif %}
+        {% else %}<span style="color:var(--suave)">-</span>{% endif %}
+      </td>
+      <td class="acoes">
+        <a href="{{ url_for('precificacao.detalhe', id=p.id) }}">Abrir</a>
+        <a href="{{ url_for('precificacao.editar', id=p.id) }}">Editar</a>
+        {{ m.excluir(url_for('precificacao.excluir', id=p.id), 'Excluir a precificação de ' ~ p.nome ~ '?') }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="vazio">Nenhuma peça precificada ainda.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

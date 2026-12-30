@@ -1,0 +1,64 @@
+{% extends "base_auth.html" %}
+{% block titulo %}Criar conta{% endblock %}
+{% block conteudo %}
+<form method="post" class="cartao" autocomplete="on">
+  {{ csrf_campo() }}
+  <div class="auth__titulo">
+    <h1>Cadastre seu ateliê</h1>
+    <p>Em um minuto você começa a organizar vendas, alunos, estoque e fornadas.</p>
+  </div>
+  <label class="campo">
+    <span>Nome do ateliê</span>
+    <input type="text" name="atelie" value="{{ dados.atelie }}" required maxlength="120" autofocus autocomplete="organization">
+  </label>
+  <label class="campo">
+    <span>Seu nome</span>
+    <input type="text" name="nome" value="{{ dados.nome }}" required maxlength="120" autocomplete="name">
+  </label>
+  <label class="campo">
+    <span>E-mail</span>
+    <input type="email" name="email" value="{{ dados.email }}" required autocomplete="email" autocapitalize="none" spellcheck="false">
+    <small>É com ele que você vai entrar no sistema.</small>
+  </label>
+  <label class="campo">
+    <span>WhatsApp <small>(opcional)</small></span>
+    <input type="tel" name="telefone" value="{{ dados.telefone }}" maxlength="30" autocomplete="tel" placeholder="(11) 99999-9999">
+  </label>
+  <label class="campo auth__senha">
+    <span>Senha</span>
+    <input type="password" name="senha" id="senha" required minlength="8" autocomplete="new-password">
+    <button type="button" class="auth__olho" id="ver-senha" aria-label="Mostrar senha" aria-pressed="false">
+      <svg class="icone" aria-hidden="true"><use href="{{ url_for('static', filename='img/icones.svg') }}#i-eye"/></svg>
+    </button>
+  </label>
+  <label class="campo">
+    <span>Repita a senha</span>
+    <input type="password" name="confirmacao" id="confirmacao" required minlength="8" autocomplete="new-password">
+  </label>
+  {# campo-armadilha para robôs: escondido de quem usa o site #}
+  <label class="auth__isca" aria-hidden="true">Site<input type="text" name="site" tabindex="-1" autocomplete="off"></label>
+  <label class="campo check">
+    <input type="checkbox" name="aceite" required>
+    <span>Sou responsável por este ateliê e quero criar a conta dele.</span>
+  </label>
+  <button type="submit" class="botao largo">Criar conta</button>
+  <p class="auth__trocar">Já tem conta? <a href="{{ url_for('auth.login') }}">Entrar</a></p>
+</form>
+<p class="auth__foot">{{ nome_sistema }} · da Vale Tec · 2026</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('ver-senha').addEventListener('click', function () {
+    var mostrar = document.getElementById('senha').type === 'password';
+    ['senha', 'confirmacao'].forEach(function (id) { document.getElementById(id).type = mostrar ? 'text' : 'password'; });
+    this.setAttribute('aria-pressed', mostrar);
+    this.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+  });
+  // avisa na hora se as senhas não batem
+  var conf = document.getElementById('confirmacao');
+  function conferir() { conf.setCustomValidity(conf.value && conf.value !== document.getElementById('senha').value ? 'As senhas não são iguais.' : ''); }
+  conf.addEventListener('input', conferir);
+  document.getElementById('senha').addEventListener('input', conferir);
+</script>
+{% endblock %}

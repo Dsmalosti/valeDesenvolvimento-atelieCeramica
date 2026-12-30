@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ 'Editar' if fornecedor.id else 'Novo' }} fornecedor{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho('Editar fornecedor' if fornecedor.id else 'Novo fornecedor') }}
+<div class="cartao">
+  <form method="post" class="formulario">
+    {{ m.campo('nome', 'Nome', fornecedor.nome, obrigatorio=true) }}
+    {{ m.selecao('categoria', 'Categoria', categorias, fornecedor.categoria, vazio='-') }}
+    {{ m.campo('contato', 'Pessoa de contato', fornecedor.contato) }}
+    {{ m.campo('telefone', 'Telefone / WhatsApp', fornecedor.telefone) }}
+    {{ m.campo('email', 'E-mail', fornecedor.email, tipo='email') }}
+    {{ m.campo('documento', 'CNPJ / CPF', fornecedor.documento) }}
+    {{ m.campo('site', 'Site ou Instagram', fornecedor.site) }}
+    {{ m.campo('prazo_entrega', 'Prazo de entrega', fornecedor.prazo_entrega, dica='Ex.: 5 dias úteis') }}
+    {{ m.campo('endereco', 'Endereço', fornecedor.endereco) }}
+    {{ m.check('ativo', 'Fornecedor ativo', fornecedor.ativo) }}
+    {{ m.area('observacoes', 'O que vende / observações', fornecedor.observacoes) }}
+    {{ m.botoes(url_for('fornecedores.detalhe', id=fornecedor.id) if fornecedor.id else url_for('fornecedores.listar')) }}
+  </form>
+</div>
+{% endblock %}

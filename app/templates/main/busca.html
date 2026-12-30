@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Busca{% endblock %}
+{% block conteudo %}
+<header class="topo"><h1>Busca</h1></header>
+<form class="filtros busca-grande" method="get" role="search">
+  <input type="search" name="q" value="{{ consulta }}" placeholder="Nome, telefone, nº da venda ou do orçamento, nome de uma tela..." autofocus>
+  <button class="botao">Buscar</button>
+</form>
+
+{% if consulta %}
+  {% if resultados %}
+    <div class="resultados-busca">
+    {% for g in resultados %}
+      <section class="cartao">
+        <h2>{{ g.titulo }}</h2>
+        <ul>
+          {% for i in g.itens %}
+            <li><a href="{{ i.url }}"><span>{{ i.rotulo }}</span>{% if i.detalhe %}<small>{{ i.detalhe }}</small>{% endif %}</a></li>
+          {% endfor %}
+        </ul>
+        {% if g.mais %}<p class="mais">e mais {{ g.mais }}. Escreva mais do nome para achar.</p>{% endif %}
+      </section>
+    {% endfor %}
+    </div>
+  {% else %}
+    <p class="vazio">Nada encontrado para "<strong>{{ consulta }}</strong>". Tente só uma parte do nome, sem se preocupar com acentos.</p>
+  {% endif %}
+{% else %}
+  <p class="dica-busca">Dica: em qualquer tela, aperte <kbd>Ctrl</kbd> + <kbd>K</kbd> (ou <kbd>/</kbd>) para buscar.</p>
+{% endif %}
+{% endblock %}

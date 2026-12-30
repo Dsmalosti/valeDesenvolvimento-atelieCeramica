@@ -45,13 +45,17 @@ def _contem(maior, menor):
     return all(any(m == p or (len(p) >= 3 and m.startswith(p)) for m in maior) for p in menor)
 
 
-def encontrar_material(nome, materiais):
-    """Devolve a lista de candidatos (vazia = não achou; 1 = achou; vários = perguntar qual)."""
+def encontrar_por_nome(nome, objetos):
+    """Acha objetos com .nome (materiais, alunos, produtos, clientes...) pelo nome digitado.
+
+    Devolve a lista de candidatos: vazia = não achou; 1 = achou; vários = perguntar qual.
+    """
     if not nome:
         return []
     alvo = _palavras(nome)
     if not alvo:
         return []
+    materiais = [o for o in objetos if getattr(o, "nome", None)]
     exatos = [m for m in materiais if _palavras(m.nome) == alvo]
     if exatos:
         return exatos
@@ -68,6 +72,10 @@ def encontrar_material(nome, materiais):
     nomes = {" ".join(_palavras(m.nome)): m for m in materiais}
     parecidos = difflib.get_close_matches(" ".join(alvo), list(nomes), n=3, cutoff=0.75)
     return [nomes[n] for n in parecidos]
+
+
+def encontrar_material(nome, materiais):
+    return encontrar_por_nome(nome, materiais)
 
 
 def converter(quantidade, de, para):

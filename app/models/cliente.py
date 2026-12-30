@@ -1,8 +1,8 @@
 from ..extensions import db
-from .base import TimestampMixin
+from .base import AtelieMixin, TimestampMixin
 
 
-class Cliente(TimestampMixin, db.Model):
+class Cliente(AtelieMixin, TimestampMixin, db.Model):
     __tablename__ = "clientes"
 
     id = db.Column(db.Integer, primary_key=True)

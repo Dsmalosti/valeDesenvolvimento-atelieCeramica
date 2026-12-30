@@ -6,7 +6,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from ..extensions import db
 from ..models import Aluno, Consumo, Presenca, Professor, QueimaTerceiro
 from ..models.venda import FORMAS_PAGAMENTO
-from ..utils import checkbox, data, decimal, inteiro, texto
+from ..utils import checkbox, com_proximo_passo, data, decimal, inteiro, texto
 
 bp = Blueprint("alunos", __name__, url_prefix="/alunos")
 
@@ -77,7 +77,7 @@ def novo():
             _preencher(aluno, request.form)
             db.session.add(aluno)
             db.session.commit()
-            flash("Aluno cadastrado.", "sucesso")
+            flash(com_proximo_passo("Aluno cadastrado.", "Cadastrar outro aluno", url_for("alunos.novo")), "sucesso")
             return redirect(url_for("alunos.ficha", id=aluno.id))
         except ValueError as e:
             flash(str(e), "erro")

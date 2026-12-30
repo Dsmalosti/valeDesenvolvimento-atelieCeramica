@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Ateliês{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Ateliês", url_for('atelies.novo'), "Novo ateliê") }}
+<p class="introducao">Cada ateliê é um cliente do sistema, com usuários e dados separados. Para ver ou ajudar um ateliê, clique em <strong>Entrar</strong>.</p>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Ateliê</th><th>Responsável</th><th>Desde</th><th class="num">Usuários</th><th class="num">Alunos</th><th class="num">Vendas</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for a in atelies %}
+    <tr>
+      <td><strong>{{ a.nome }}</strong>{% if a.id == atual %} <span class="etiqueta verde">você está aqui</span>{% endif %}</td>
+      <td>{{ a.responsavel or '-' }}{% if a.telefone %}<br><small class="suave">{{ a.telefone }}</small>{% endif %}{% if a.email %}<br><small class="suave">{{ a.email }}</small>{% endif %}</td>
+      <td>{{ a.criado_em|data_br }}{% if a.criado_em and (agora - a.criado_em).days < 7 %} <span class="etiqueta amarela">novo</span>{% endif %}</td>
+      <td class="num">{{ usuarios.get(a.id, 0) }}</td>
+      <td class="num">{{ alunos.get(a.id, 0) }}</td>
+      <td class="num">{{ vendas.get(a.id, 0) }}</td>
+      <td>{{ m.status(a.ativo) }}</td>
+      <td class="acoes">
+        <form method="post" action="{{ url_for('atelies.acessar', id=a.id) }}" class="inline">
+          {{ csrf_campo() }}
+          <button type="submit" class="link">Entrar</button>
+        </form>
+        <a href="{{ url_for('atelies.editar', id=a.id) }}">Editar</a>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="vazio">Nenhum ateliê cadastrado. Clique em “Novo ateliê”.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

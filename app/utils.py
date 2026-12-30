@@ -88,6 +88,13 @@ def hora_local(valor, fuso_horas=-3):
     return (valor + timedelta(hours=fuso_horas)).strftime("%d/%m %H:%M")
 
 
+def com_proximo_passo(texto, rotulo, url):
+    """Mensagem de sucesso que já oferece o próximo passo (regra do pico-final: terminar bem a tarefa)."""
+    from markupsafe import Markup, escape
+
+    return Markup(f'{escape(texto)} <a class="proximo" href="{escape(url)}">{escape(rotulo)} →</a>')
+
+
 def registrar_filtros(app):
     app.jinja_env.filters["moeda"] = moeda
     app.jinja_env.filters["numero"] = numero

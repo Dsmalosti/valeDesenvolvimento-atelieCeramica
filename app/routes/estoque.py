@@ -1,9 +1,9 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
-from ..models import Consumo, Despesa, Material
+from ..models import Consumo, Despesa, ItemPrecificacao, Material
 from ..models.material import TIPOS_MATERIAL, UNIDADES
-from ..utils import decimal, texto
+from ..utils import com_proximo_passo, decimal, texto
 
 bp = Blueprint("estoque", __name__, url_prefix="/estoque")
 
@@ -48,7 +48,7 @@ def novo():
             _preencher(material, request.form)
             db.session.add(material)
             db.session.commit()
-            flash("Material cadastrado.", "sucesso")
+            flash(com_proximo_passo("Material cadastrado.", "Cadastrar outro material", url_for("estoque.novo")), "sucesso")
             return redirect(url_for("estoque.listar"))
         except ValueError as e:
             flash(str(e), "erro")
@@ -96,6 +96,9 @@ def excluir(id):
     material = db.get_or_404(Material, id)
     if Consumo.query.filter_by(material_id=material.id).first() or Despesa.query.filter_by(material_id=material.id).first():
         flash("Este material aparece em consumos de alunos ou compras. Ele não pode ser excluído.", "erro")
+        return redirect(url_for("estoque.listar"))
+    if ItemPrecificacao.query.filter_by(material_id=material.id).first():
+        flash("Este material é usado em precificações de peças. Tire-o de lá antes de excluir.", "erro")
         return redirect(url_for("estoque.listar"))
     db.session.delete(material)
     db.session.commit()

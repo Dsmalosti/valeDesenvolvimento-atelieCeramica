@@ -1,8 +1,8 @@
 from ..extensions import db
-from .base import TimestampMixin
+from .base import AtelieMixin, TimestampMixin
 
 
-class Produto(TimestampMixin, db.Model):
+class Produto(AtelieMixin, TimestampMixin, db.Model):
     """Peças do catálogo do ateliê (o que é vendido)."""
 
     __tablename__ = "produtos"

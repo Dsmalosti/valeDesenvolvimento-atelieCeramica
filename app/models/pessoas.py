@@ -1,8 +1,8 @@
 from ..extensions import db
-from .base import TimestampMixin
+from .base import AtelieMixin, TimestampMixin
 
 
-class Professor(TimestampMixin, db.Model):
+class Professor(AtelieMixin, TimestampMixin, db.Model):
     __tablename__ = "professores"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -19,7 +19,7 @@ class Professor(TimestampMixin, db.Model):
         return f"<Professor {self.nome}>"
 
 
-class Aluno(TimestampMixin, db.Model):
+class Aluno(AtelieMixin, TimestampMixin, db.Model):
     __tablename__ = "alunos"
 
     id = db.Column(db.Integer, primary_key=True)

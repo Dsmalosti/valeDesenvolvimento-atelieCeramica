@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ ('Editar ' ~ p.nome) if p.id else 'Precificar peça' }}{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho(('Editar precificação: ' ~ p.nome) if p.id else 'Precificar peça') }}
+<form method="post" class="calc" id="form-preco">
+  <div>
+    <div class="cartao">
+      <div class="formulario">
+        {{ m.campo('nome', 'Peça', p.nome, obrigatorio=true, dica='Ex.: Caneca 300 ml esmaltada') }}
+        {{ m.selecao('produto_id', 'Peça do catálogo', produtos_opcoes, p.produto_id, vazio='Nenhuma (só calcular)') }}
+      </div>
+    </div>
+
+    <div class="cartao">
+      <h2>1. Materiais que a peça usa</h2>
+      <table class="itens" id="tabela-itens">
+        <thead><tr><th>Material do estoque</th><th style="width:150px">Quantidade</th><th style="width:120px" class="num">Custo</th><th style="width:40px"></th></tr></thead>
+        <tbody>
+        {% set linhas = p.itens|list %}
+        {% for item in linhas + ([none] if linhas else [none, none]) %}
+          <tr>
+            <td>
+              <select name="item_material" class="item-material">
+                <option value="">Selecione</option>
+                {% for mat in materiais %}
+                  <option value="{{ mat.id }}" data-custo="{{ mat.custo_unitario or 0 }}" data-unidade="{{ mat.unidade }}"
+                    {% if item and item.material_id == mat.id %}selected{% endif %}>{{ mat.nome }} — {{ (mat.custo_unitario or 0)|moeda }}/{{ mat.unidade }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td><input name="item_quantidade" class="item-qtd" type="number" min="0" step="0.001" value="{{ item.quantidade if item else '' }}" placeholder="0"> <span class="item-unidade ajuda-campo"></span></td>
+            <td class="num item-total">-</td>
+            <td><button type="button" class="link perigo" onclick="this.closest('tr').remove(); calcular()" title="Remover">✕</button></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p><button type="button" class="botao secundario pequeno" id="add-item">+ Adicionar material</button>
+        <span class="ajuda-campo">Argila, esmalte, engobe, embalagem... O custo vem do <a href="{{ url_for('estoque.listar') }}" target="_blank">Estoque</a>. Dica: 1 caneca de 300 ml usa cerca de 0,5 kg de argila.</span></p>
+    </div>
+
+    <div class="cartao">
+      <h2>2. Queima e trabalho</h2>
+      <div class="formulario">
+        {{ m.campo('peso_kg', 'Peso da peça (kg)', p.peso_kg, tipo='number', passo='0.001', dica='Peso dela seca/queimada') }}
+        <label class="campo">
+          <span>Custo da queima por kg (R$)</span>
+          <input type="number" name="custo_queima_kg" step="0.01" min="0" value="{{ m.valor(p.custo_queima_kg) }}">
+          <small class="ajuda-campo">
+            {% if queima_kg is not none %}Média das suas {{ n_fornadas }} fornadas concluídas: <button type="button" class="link" data-preencher="custo_queima_kg" data-valor="{{ queima_kg }}">{{ queima_kg|moeda }}/kg</button>
+            {% else %}Registre peso e custos nas <a href="{{ url_for('fornadas.listar') }}" target="_blank">Fornadas</a> para o sistema calcular.{% endif %}
+          </small>
+        </label>
+        {{ m.campo('queimas', 'Quantas queimas', p.queimas, tipo='number', passo='1', dica='Biscoito + esmalte = 2') }}
+        {{ m.campo('horas', 'Horas de trabalho na peça', p.horas, tipo='number', passo='0.05', dica='Modelar, acabar, esmaltar. 15 min = 0,25') }}
+        {{ m.campo('valor_hora', 'Valor da sua hora (R$)', p.valor_hora, tipo='number', passo='0.01', dica='Quanto você quer ganhar por hora') }}
+        {{ m.campo('outros_custos', 'Outros custos (R$)', p.outros_custos, tipo='number', passo='0.01', dica='Decalque, frete, alça de metal...') }}
+      </div>
+    </div>
+
+    <div class="cartao">
+      <h2>3. Custos do ateliê, perdas e lucro</h2>
+      <div class="formulario">
+        <label class="campo">
+          <span>Custos fixos por peça (R$)</span>
+          <input type="number" name="custo_fixo" step="0.01" min="0" value="{{ m.valor(p.custo_fixo) }}">
+          <small class="ajuda-campo">
+            {% if custo_fixo_mes is not none %}
+              Seus gastos fixos (aluguel, energia, internet, salários...) dão <strong>{{ custo_fixo_mes|moeda }}/mês</strong>, média de 3 meses.
+              Divididos por <input type="number" id="pecas-mes" min="1" step="1" value="200" style="width:70px;padding:2px 4px"> peças/mês:
+              <button type="button" class="link" id="usar-rateio">usar <span id="rateio">-</span></button>
+            {% else %}Lance suas contas em Despesas para o sistema calcular esta parte.{% endif %}
+          </small>
+        </label>
+        {{ m.campo('perda_pct', 'Perdas e quebras (%)', p.perda_pct, tipo='number', passo='0.5', dica='Peças que racham, empenam ou saem com defeito') }}
+        {{ m.campo('margem_pct', 'Lucro desejado (% do preço)', p.margem_pct, tipo='number', passo='0.5', dica='Ex.: 30% = de cada R$ 100, R$ 30 é lucro') }}
+        {{ m.campo('taxa_pct', 'Taxas sobre a venda (%)', p.taxa_pct, tipo='number', passo='0.1', dica='Maquininha, marketplace, impostos') }}
+        {{ m.campo('preco_final', 'Preço que vou cobrar (R$)', p.preco_final, tipo='number', passo='0.01', dica='Opcional: arredonde o sugerido. Vazio = usa o sugerido') }}
+        {{ m.area('observacoes', 'Observações', p.observacoes) }}
+      </div>
+    </div>
+    {{ m.botoes(url_for('precificacao.detalhe', id=p.id) if p.id else url_for('precificacao.listar')) }}
+  </div>
+
+  <aside class="cartao calc-resumo" aria-live="polite">
+    <h2>Resultado</h2>
+    <div class="linha"><span>Materiais</span><span id="r-materiais">-</span></div>
+    <div class="linha"><span>Queima</span><span id="r-queima">-</span></div>
+    <div class="linha"><span>Mão de obra</span><span id="r-mao">-</span></div>
+    <div class="linha"><span>Outros</span><span id="r-outros">-</span></div>
+    <div class="linha"><span>Perdas</span><span id="r-perdas">-</span></div>
+    <div class="linha"><span>Custos fixos</span><span id="r-fixo">-</span></div>
+    <div class="linha forte"><span>Custo total</span><span id="r-custo">-</span></div>
+    <p style="margin:14px 0 0;color:var(--suave);font-size:13px">Preço sugerido</p>
+    <div class="preco" id="r-sugerido">-</div>
+    <div class="linha"><span>Preço usado</span><span id="r-preco">-</span></div>
+    <div class="linha"><span>Taxas</span><span id="r-taxas">-</span></div>
+    <div class="linha forte"><span>Lucro por peça</span><span id="r-lucro">-</span></div>
+  </aside>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const form = document.getElementById('form-preco');
+  const corpo = document.querySelector('#tabela-itens tbody');
+  const num = nome => parseFloat(form.querySelector(`[name=${nome}]`).value) || 0;
+  const mostrar = (id, v) => { document.getElementById(id).textContent = v === null ? '-' : brl(v); };
+  const centavos = v => Math.round(v * 100) / 100;
+
+  let calcular = function () {
+    let materiais = 0;
+    corpo.querySelectorAll('tr').forEach(tr => {
+      const opcao = tr.querySelector('.item-material').selectedOptions[0];
+      const qtd = parseFloat(tr.querySelector('.item-qtd').value) || 0;
+      const custo = opcao && opcao.value ? parseFloat(opcao.dataset.custo) * qtd : null;
+      tr.querySelector('.item-unidade').textContent = opcao && opcao.value ? opcao.dataset.unidade : '';
+      tr.querySelector('.item-total').textContent = custo === null ? '-' : brl(custo);
+      materiais += custo || 0;
+    });
+    const queima = num('peso_kg') * num('custo_queima_kg') * num('queimas');
+    const mao = num('horas') * num('valor_hora');
+    const outros = num('outros_custos');
+    const direto = materiais + queima + mao + outros;
+    const perdas = direto * num('perda_pct') / 100;
+    const fixo = num('custo_fixo');
+    const custo = centavos(direto + perdas + fixo);
+    const divisor = 1 - (num('margem_pct') + num('taxa_pct')) / 100;
+    const sugerido = divisor > 0 ? centavos(custo / divisor) : null;
+    const preco = num('preco_final') || sugerido;
+    const taxas = preco === null ? null : centavos(preco * num('taxa_pct') / 100);
+    mostrar('r-materiais', materiais); mostrar('r-queima', queima); mostrar('r-mao', mao);
+    mostrar('r-outros', outros); mostrar('r-perdas', perdas); mostrar('r-fixo', fixo); mostrar('r-custo', custo);
+    mostrar('r-sugerido', sugerido); mostrar('r-preco', preco); mostrar('r-taxas', taxas);
+    const lucro = preco === null ? null : preco - taxas - custo;
+    mostrar('r-lucro', lucro);
+    document.getElementById('r-lucro').style.color = lucro !== null && lucro < 0 ? 'var(--vermelho)' : '';
+    if (divisor <= 0) document.getElementById('r-sugerido').textContent = 'margem + taxas ≥ 100%';
+  }
+
+  // no celular o quadro "Resultado" fica no fim da página: preço e lucro também aparecem na barra do Salvar
+  const barra = form.querySelector('.acoes-form');
+  const resumoFixo = document.createElement('div');
+  resumoFixo.className = 'resumo-fixo';
+  resumoFixo.setAttribute('aria-live', 'polite');
+  if (barra) barra.prepend(resumoFixo);
+  const calcularBase = calcular;
+  calcular = function () {
+    calcularBase();
+    resumoFixo.innerHTML = '<span>Preço <strong>' + document.getElementById('r-preco').textContent + '</strong></span>' +
+                           '<span>Lucro <strong>' + document.getElementById('r-lucro').textContent + '</strong></span>';
+  };
+
+  form.addEventListener('input', calcular);
+  form.addEventListener('change', calcular);
+
+  document.querySelectorAll('[data-preencher]').forEach(b => b.addEventListener('click', () => {
+    form.querySelector(`[name=${b.dataset.preencher}]`).value = b.dataset.valor; calcular();
+  }));
+
+  {% if custo_fixo_mes is not none %}
+  const fixoMes = {{ custo_fixo_mes }};
+  const pecasMes = document.getElementById('pecas-mes');
+  function rateio() { const n = parseInt(pecasMes.value) || 0; return n > 0 ? centavos(fixoMes / n) : null; }
+  function mostrarRateio() { mostrar('rateio', rateio()); }
+  pecasMes.addEventListener('input', mostrarRateio);
+  document.getElementById('usar-rateio').addEventListener('click', () => {
+    const v = rateio(); if (v !== null) { form.querySelector('[name=custo_fixo]').value = v.toFixed(2); calcular(); }
+  });
+  mostrarRateio();
+  {% endif %}
+
+  document.getElementById('add-item').addEventListener('click', () => {
+    const nova = corpo.querySelector('tr').cloneNode(true);
+    nova.querySelector('.item-material').value = '';
+    nova.querySelector('.item-qtd').value = '';
+    corpo.appendChild(nova);
+    calcular();
+  });
+
+  calcular();
+</script>
+{% endblock %}

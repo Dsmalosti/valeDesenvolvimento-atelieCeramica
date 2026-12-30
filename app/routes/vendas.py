@@ -1,13 +1,14 @@
 from datetime import date
+from types import SimpleNamespace
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
-from ..models import Cliente, Produto, Venda
+from ..models import Cliente, Orcamento, Produto, Venda
 from ..models.venda import FORMAS_PAGAMENTO, STATUS_VENDA
 from ..services.relatorios import fim_do_mes, inicio_do_mes, relatorio_vendas
 from ..services.vendas import devolver_estoque, salvar_venda
-from ..utils import data
+from ..utils import com_proximo_passo, data
 
 bp = Blueprint("vendas", __name__, url_prefix="/vendas")
 
@@ -22,7 +23,7 @@ def _periodo():
     return inicio, fim
 
 
-def _render_form(venda):
+def _render_form(venda, orcamento=None):
     clientes = Cliente.query.filter_by(ativo=True).order_by(Cliente.nome).all()
     produtos = Produto.query.filter_by(ativo=True).order_by(Produto.nome).all()
     return render_template(
@@ -32,7 +33,26 @@ def _render_form(venda):
         produtos=produtos,
         formas=FORMAS_PAGAMENTO,
         status_lista=STATUS_VENDA,
+        orcamento=orcamento,
+        itens_orcamento=_itens_do_orcamento(orcamento) if orcamento and request.method == "GET" else None,
     )
+
+
+def _orcamento_da_venda():
+    """Orçamento que está virando venda (?orcamento=<id> na tela ou campo orcamento_id no formulário)."""
+    orc_id = request.values.get("orcamento", type=int) or request.form.get("orcamento_id", type=int)
+    if not orc_id:
+        return None
+    orc = db.get_or_404(Orcamento, orc_id)
+    if orc.status == "Convertido":
+        return "convertido"
+    return orc
+
+
+def _itens_do_orcamento(orc):
+    """Linhas da venda já preenchidas com os itens do orçamento (os preços combinados com o cliente)."""
+    return [SimpleNamespace(produto_id=i.produto_id, quantidade=i.quantidade, preco_unitario=i.preco_unitario,
+                            descricao=i.descricao) for i in orc.itens]
 
 
 @bp.route("/")
@@ -62,18 +82,31 @@ def detalhe(id):
 
 @bp.route("/nova", methods=["GET", "POST"])
 def nova():
+    orcamento = _orcamento_da_venda()
+    if orcamento == "convertido":
+        flash("Este orçamento já virou venda.", "erro")
+        return redirect(url_for("orcamentos.listar"))
     venda = Venda(data=date.today(), status="Paga")
+    if orcamento:
+        venda.cliente_id = orcamento.cliente_id
+        venda.desconto = orcamento.desconto
+        venda.observacoes = f"Orçamento #{orcamento.id}" + (f" · {orcamento.nome_cliente}" if orcamento.nome_cliente else "")
     if request.method == "POST":
         try:
             salvar_venda(venda, request.form, nova=True)
             db.session.add(venda)
+            if orcamento:
+                db.session.flush()
+                orcamento.status = "Convertido"
+                orcamento.venda_id = venda.id
             db.session.commit()
-            flash("Venda registrada.", "sucesso")
+            flash(com_proximo_passo("Venda registrada" + (f" a partir do orçamento #{orcamento.id}." if orcamento else "."),
+                                    "Registrar outra venda", url_for("vendas.nova")), "sucesso")
             return redirect(url_for("vendas.detalhe", id=venda.id))
         except ValueError as e:
             db.session.rollback()
             flash(str(e), "erro")
-    return _render_form(venda)
+    return _render_form(venda, orcamento)
 
 
 @bp.route("/<int:id>/editar", methods=["GET", "POST"])
@@ -95,6 +128,9 @@ def editar(id):
 def excluir(id):
     venda = db.get_or_404(Venda, id)
     devolver_estoque(venda)
+    for orc in Orcamento.query.filter_by(venda_id=venda.id):
+        orc.venda_id = None
+        orc.status = "Aprovado"  # o orçamento volta a poder virar venda
     db.session.delete(venda)
     db.session.commit()
     flash("Venda excluída e estoque devolvido.", "sucesso")

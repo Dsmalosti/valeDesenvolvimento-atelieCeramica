@@ -9,7 +9,8 @@
     {{ m.campo('descricao', 'Descrição', despesa.descricao, dica='Ex.: Aluguel novembro, Conta de luz') }}
     {{ m.campo('valor', 'Valor (R$)', despesa.valor, tipo='number', passo='0.01', obrigatorio=true) }}
     {{ m.campo('vencimento', 'Vencimento / data da compra', despesa.vencimento, tipo='date', obrigatorio=true) }}
-    {{ m.campo('fornecedor', 'Fornecedor', despesa.fornecedor) }}
+    {{ m.campo('fornecedor', 'Fornecedor', despesa.fornecedor, lista='lista-fornecedores', dica='Cadastre em Fornecedores para aparecer aqui') }}
+    {{ m.lista_fornecedores() }}
 
     <div style="display:contents">
       <h3 class="secao-titulo">Compra de material</h3>

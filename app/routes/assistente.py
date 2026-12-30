@@ -6,9 +6,11 @@ from flask import Blueprint, abort, current_app, jsonify, redirect, render_templ
 from flask_login import current_user
 
 from ..assistente import whatsapp
-from ..assistente.conversa import modo, responder
+from ..assistente.conversa import ia_ativa, modo, responder
+from ..assistente.ferramentas import por_area
 from ..extensions import db
 from ..models import MensagemAssistente, Usuario
+from ..tenancy import com_atelie, sem_filtro
 
 log = logging.getLogger(__name__)
 
@@ -16,11 +18,11 @@ bp = Blueprint("assistente", __name__, url_prefix="/assistente")
 bp_whatsapp = Blueprint("whatsapp", __name__, url_prefix="/whatsapp")
 
 SUGESTOES = [
+    "novo aluno José Silva, turma terça 19h",
+    "hoje vieram Ana e Marcos",
+    "quem está devendo?",
+    "vendi 2 canecas grandes no pix",
     "chegaram 20 kg de argila branca, paguei 190",
-    "usei 2 kg de argila branca",
-    "quanto tem de argila?",
-    "o que está acabando?",
-    "ajuda",
 ]
 
 
@@ -41,8 +43,15 @@ def conversa():
         mensagens=list(reversed(mensagens)),
         sugestoes=SUGESTOES,
         modo=modo(),
+        ia=ia_ativa(),
         whatsapp_ativo=bool(current_app.config.get("WHATSAPP_TOKEN")),
     )
+
+
+@bp.route("/ferramentas")
+def ferramentas():
+    """Catálogo: o que o assistente sabe fazer, com os campos de cada ferramenta."""
+    return render_template("assistente/ferramentas.html", areas=por_area(), modo=modo())
 
 
 @bp.route("/mensagem", methods=["POST"])
@@ -90,18 +99,26 @@ def webhook():
         return "", 200
 
     for msg in whatsapp.extrair_mensagens(payload):
-        if not msg["id"] or MensagemAssistente.query.filter_by(externo_id=msg["id"]).first():
-            continue  # já processada (a Meta reenvia quando demora)
+        if not msg["id"]:
+            continue
+        with sem_filtro():
+            ja_processada = MensagemAssistente.query.filter_by(externo_id=msg["id"]).first()
+        if ja_processada:
+            continue  # a Meta reenvia quando demora
         usuario = Usuario.query.filter(
             Usuario.whatsapp.in_(whatsapp.variantes(msg["de"])), Usuario.ativo.is_(True)
         ).first()
         if usuario is None:
             log.info("WhatsApp de número não cadastrado: %s", msg["de"])
             continue
-        if not msg["texto"]:
+        # o número diz quem é a pessoa; a pessoa diz de qual ateliê são os dados
+        if usuario.atelie is None or not usuario.atelie.ativo:
+            respostas = ["Este número não está ligado a um ateliê ativo. Use o assistente pelo site."]
+        elif not msg["texto"]:
             respostas = ["Por enquanto eu só entendo mensagens de texto."]
         else:
-            respostas = responder(usuario, msg["texto"], canal="whatsapp", externo_id=msg["id"])
+            with com_atelie(usuario.atelie_id):
+                respostas = responder(usuario, msg["texto"], canal="whatsapp", externo_id=msg["id"])
         for texto in respostas:
             whatsapp.enviar_texto(
                 msg["de"], texto, cfg["WHATSAPP_TOKEN"], cfg.get("WHATSAPP_PHONE_NUMBER_ID"), cfg.get("WHATSAPP_API_VERSION")

@@ -2,13 +2,13 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>{% block titulo %}Painel{% endblock %} · {{ nome_sistema }}</title>
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
   <link rel="icon" href="{{ url_for('static', filename='img/favicon-32.png') }}" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/favicon-180.png') }}">
   <link rel="manifest" href="{{ url_for('main.manifest') }}">
-  <meta name="theme-color" content="{{ {'pine': '#060606', 'verde-branco': '#016030'}.get(tema, '#011D16') }}">
+  <meta name="theme-color" content="{{ {'pine': '#060606', 'verde-branco': '#016030', 'terracota': '#5B3F31', 'argila-azul': '#5B3F31'}.get(tema, '#011D16') }}">
   <link rel="preload" href="{{ url_for('static', filename='fonts/plus-jakarta-sans-latin-500-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{{ url_for('static', filename='fonts/sora-latin-700-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/temas/' ~ tema ~ '.css') }}">
@@ -22,8 +22,10 @@
   {% set grupos = [
     ('Vendas', [
       ('vendas', 'vendas.listar', 'cash', 'Vendas'),
+      ('orcamentos', 'orcamentos.listar', 'receipt', 'Orçamentos'),
       ('clientes', 'clientes.listar', 'users', 'Clientes'),
       ('produtos', 'produtos.listar', 'image', 'Catálogo'),
+      ('precificacao', 'precificacao.listar', 'calculator', 'Precificação'),
     ], false),
     ('Escola', [
       ('alunos', 'alunos.listar', 'user', 'Alunos'),
@@ -38,6 +40,7 @@
       ('fornos', 'fornos.listar', 'building', 'Fornos'),
       ('esmaltes', 'esmaltes.listar', 'file', 'Esmaltes'),
       ('estoque', 'estoque.listar', 'grid', 'Estoque'),
+      ('fornecedores', 'fornecedores.listar', 'truck', 'Fornecedores'),
     ], false),
     ('Gestão', [
       ('financeiro', 'financeiro.resumo', 'trend', 'Financeiro'),
@@ -45,13 +48,49 @@
       ('usuarios', 'usuarios.listar', 'lock', 'Usuários'),
     ], true),
   ] %}
-  <aside class="menu">
-    <a class="marca" href="{{ url_for('main.painel') }}" aria-label="{{ nome_sistema }}: ir para o painel">
-      <img class="selo" src="{{ url_for('static', filename='img/marca.svg') }}" alt="">
+  {# celular: barra fixa no topo (abre o menu) — no computador fica escondida #}
+  <header class="barra-mobile">
+    <button type="button" class="botao-icone" data-abrir-menu aria-controls="menu-lateral" aria-expanded="false" aria-label="Abrir menu">{{ icone('menu') }}</button>
+    <a class="barra-mobile__marca" href="{{ url_for('main.painel') if atelie_atual else url_for('atelies.listar') }}">
+      <img src="{{ url_for('static', filename=marca) }}" alt="">
+      <span>{{ atelie_atual.nome if atelie_atual else nome_sistema }}</span>
+    </a>
+    {% if atelie_atual %}<a class="botao-icone" href="{{ url_for('main.busca') }}" aria-label="Buscar">{{ icone('search') }}</a>{% endif %}
+  </header>
+  <div class="fundo-menu" data-fechar-menu hidden></div>
+
+  <aside class="menu" id="menu-lateral">
+    <button type="button" class="botao-icone fechar-menu" data-fechar-menu aria-label="Fechar menu">{{ icone('close') }}</button>
+    <a class="marca" href="{{ url_for('main.painel') if atelie_atual else url_for('atelies.listar') }}" aria-label="{{ nome_sistema }}: ir para o painel">
+      <img class="selo" src="{{ url_for('static', filename=marca) }}" alt="">
       <span>{{ nome_sistema }}</span>
     </a>
+    {% if atelie_atual or current_user.is_superadmin %}
+    <div class="atelie-atual">
+      <span class="rotulo">Ateliê</span>
+      <strong title="{{ atelie_atual.nome if atelie_atual else '' }}">{{ atelie_atual.nome if atelie_atual else 'nenhum aberto' }}</strong>
+      {% if current_user.is_superadmin and atelie_atual %}
+      <form method="post" action="{{ url_for('atelies.sair') }}">
+        {{ csrf_campo() }}
+        <button type="submit" class="trocar">trocar</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if atelie_atual %}
+    <form class="busca-menu" method="get" action="{{ url_for('main.busca') }}" role="search">
+      {{ icone('search') }}
+      <input type="search" name="q" id="busca-geral" placeholder="Buscar..." aria-label="Buscar em todo o ateliê" autocomplete="off"
+             value="{{ request.args.get('q', '') if request.endpoint == 'main.busca' else '' }}">
+      <kbd>Ctrl K</kbd>
+    </form>
+    {% endif %}
     <nav aria-label="Menu principal">
-      <a href="{{ url_for('main.painel') }}" class="{{ 'ativo' if secao == 'main' }}" {% if secao == 'main' %}aria-current="page"{% endif %}>{{ icone('home') }}Painel</a>
+      {% if current_user.is_superadmin %}
+      <a href="{{ url_for('atelies.listar') }}" class="{{ 'ativo' if secao == 'atelies' }}" {% if secao == 'atelies' %}aria-current="page"{% endif %}>{{ icone('building') }}Ateliês</a>
+      {% endif %}
+      {% if atelie_atual %}
+      <a href="{{ url_for('main.painel') }}" class="{{ 'ativo' if request.endpoint == 'main.painel' }}" {% if request.endpoint == 'main.painel' %}aria-current="page"{% endif %}>{{ icone('home') }}Painel</a>
       <a href="{{ url_for('assistente.conversa') }}" class="{{ 'ativo' if secao == 'assistente' }}" {% if secao == 'assistente' %}aria-current="page"{% endif %}>{{ icone('chat') }}Assistente</a>
       {% for titulo, itens, so_admin in grupos if not so_admin or current_user.is_admin %}
         {% set tem_ativo = secao in itens|map(attribute=0)|list %}
@@ -62,6 +101,7 @@
           {% endfor %}
         </details>
       {% endfor %}
+      {% endif %}
     </nav>
 
     <div class="usuario-logado">
@@ -76,6 +116,18 @@
       </form>
     </div>
   </aside>
+
+  {# celular: o que mais se usa fica embaixo, ao alcance do polegar #}
+  {% if atelie_atual %}
+  {% set ep = request.endpoint or '' %}
+  <nav class="barra-inferior" aria-label="Atalhos">
+    <a href="{{ url_for('main.painel') }}" class="{{ 'ativo' if ep == 'main.painel' }}">{{ icone('home') }}<span>Painel</span></a>
+    <a href="{{ url_for('vendas.listar') }}" class="{{ 'ativo' if secao in ('vendas', 'orcamentos', 'clientes') and ep != 'vendas.nova' }}">{{ icone('cash') }}<span>Vendas</span></a>
+    <a href="{{ url_for('vendas.nova') }}" class="principal {{ 'ativo' if ep == 'vendas.nova' }}" aria-label="Nova venda">{{ icone('plus') }}<span>Vender</span></a>
+    <a href="{{ url_for('presencas.chamada') }}" class="{{ 'ativo' if secao in ('presencas', 'alunos', 'mensalidades') }}">{{ icone('user-check') }}<span>Escola</span></a>
+    <button type="button" data-abrir-menu aria-controls="menu-lateral" aria-expanded="false">{{ icone('menu') }}<span>Menu</span></button>
+  </nav>
+  {% endif %}
   <script>
     // lembra quais grupos do menu o usuário fechou (o grupo da página atual sempre fica aberto)
     document.querySelectorAll('.menu details[data-grupo]').forEach(function (g) {
@@ -98,5 +150,6 @@
     {% block conteudo %}{% endblock %}
   </main>
   {% block scripts %}{% endblock %}
+  {% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='js/ux.js') }}"></script>{% endif %}
 </body>
 </html>

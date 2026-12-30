@@ -2,9 +2,22 @@
 {% import "_macros.html" as m %}
 {% block titulo %}{{ 'Editar' if venda.id else 'Nova' }} venda{% endblock %}
 {% block conteudo %}
-{{ m.cabecalho(('Editar venda #' ~ venda.id) if venda.id else 'Nova venda') }}
+{{ m.cabecalho(('Editar venda #' ~ venda.id) if venda.id else ('Venda do orçamento #' ~ orcamento.id if orcamento else 'Nova venda')) }}
+{% if orcamento %}
+  {% set sem_produto = orcamento.itens|selectattr('produto_id', 'none')|list %}
+  <div class="alerta info">
+    Confira os dados e salve: a venda dá baixa no estoque e o orçamento #{{ orcamento.id }} fica como <strong>convertido</strong>.
+    Peças sob encomenda que ainda vão ser feitas: lance a venda quando estiverem prontas e no estoque.
+    {% if sem_produto %}
+      <br>Estes itens não são do catálogo, escolha a peça correspondente em cada linha (o preço combinado é mantido):
+      {% for i in sem_produto %}<strong>{{ i.descricao }}</strong>{{ ', ' if not loop.last }}{% endfor %}.
+      Se a peça ainda não existe, cadastre em <a href="{{ url_for('produtos.novo') }}" target="_blank">Catálogo</a>.
+    {% endif %}
+  </div>
+{% endif %}
 <div class="cartao">
   <form method="post" class="formulario">
+    {% if orcamento %}<input type="hidden" name="orcamento_id" value="{{ orcamento.id }}">{% endif %}
     <label class="campo">
       <span>Cliente</span>
       <select name="cliente_id">
@@ -23,9 +36,9 @@
       <table class="itens" id="tabela-itens">
         <thead><tr><th>Produto</th><th style="width:110px">Qtd.</th><th style="width:150px">Preço unit. (R$)</th><th style="width:130px" class="num">Total</th><th style="width:40px"></th></tr></thead>
         <tbody>
-        {% set linhas = venda.itens|list %}
+        {% set linhas = itens_orcamento if itens_orcamento else venda.itens|list %}
         {% for item in linhas + ([none] if linhas else [none, none]) %}
-          <tr>
+          <tr {% if item and item.descricao is defined %}data-preco-combinado="1" title="{{ item.descricao }}"{% endif %}>
             <td>
               <select name="item_produto" class="item-produto">
                 <option value="">Selecione</option>
@@ -78,8 +91,10 @@
   corpo.addEventListener('change', e => {
     if (e.target.classList.contains('item-produto')) {
       const opcao = e.target.selectedOptions[0];
-      const preco = e.target.closest('tr').querySelector('.item-preco');
-      preco.value = opcao.dataset.preco || '';
+      const linha = e.target.closest('tr');
+      const preco = linha.querySelector('.item-preco');
+      // linhas vindas de orçamento mantêm o preço combinado com o cliente
+      if (!(linha.dataset.precoCombinado && preco.value)) preco.value = opcao.dataset.preco || '';
     }
     atualizarTotal();
   });
@@ -88,6 +103,8 @@
 
   document.getElementById('add-item').addEventListener('click', () => {
     const nova = corpo.querySelector('tr').cloneNode(true);
+    delete nova.dataset.precoCombinado;
+    nova.removeAttribute('title');
     nova.querySelector('.item-produto').value = '';
     nova.querySelector('.item-qtd').value = 1;
     nova.querySelector('.item-preco').value = '';

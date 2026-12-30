@@ -1,11 +1,12 @@
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from ..extensions import db
-from ..models import Usuario
+from ..models import MensagemAssistente, PendenciaAssistente, Usuario
 from ..models.usuario import PERFIS
 from ..seguranca import admin_obrigatorio
 from ..assistente.whatsapp import normalizar_telefone, variantes
+from ..tenancy import atelie_atual
 from ..utils import checkbox, texto
 
 bp = Blueprint("usuarios", __name__, url_prefix="/usuarios")
@@ -18,8 +19,20 @@ def somente_admin():
     return None
 
 
+def _do_atelie():
+    """Usuários do ateliê atual (a tabela de usuários não tem o filtro automático: o login é global)."""
+    return Usuario.query.filter(Usuario.atelie_id == atelie_atual())
+
+
+def _buscar(id):
+    usuario = _do_atelie().filter(Usuario.id == id).first()
+    if usuario is None:
+        abort(404)
+    return usuario
+
+
 def _outros_admins_ativos(usuario):
-    return Usuario.query.filter(
+    return _do_atelie().filter(
         Usuario.perfil == "admin", Usuario.ativo.is_(True), Usuario.id != usuario.id
     ).count()
 
@@ -74,7 +87,7 @@ def _render_form(usuario):
 
 @bp.route("/")
 def listar():
-    usuarios = Usuario.query.order_by(Usuario.nome).all()
+    usuarios = _do_atelie().order_by(Usuario.nome).all()
     return render_template("usuarios/listar.html", usuarios=usuarios)
 
 
@@ -84,6 +97,7 @@ def novo():
     if request.method == "POST":
         try:
             _preencher(usuario, request.form, novo=True)
+            usuario.atelie_id = atelie_atual()
             db.session.add(usuario)
             db.session.commit()
             flash("Usuário criado.", "sucesso")
@@ -96,7 +110,7 @@ def novo():
 
 @bp.route("/<int:id>/editar", methods=["GET", "POST"])
 def editar(id):
-    usuario = db.get_or_404(Usuario, id)
+    usuario = _buscar(id)
     if request.method == "POST":
         try:
             _preencher(usuario, request.form, novo=False)
@@ -111,12 +125,15 @@ def editar(id):
 
 @bp.route("/<int:id>/excluir", methods=["POST"])
 def excluir(id):
-    usuario = db.get_or_404(Usuario, id)
+    usuario = _buscar(id)
     if usuario.id == current_user.id:
         flash("Você não pode excluir o seu próprio usuário.", "erro")
     elif usuario.is_admin and usuario.ativo and not _outros_admins_ativos(usuario):
         flash("Este é o único administrador ativo e não pode ser excluído.", "erro")
     else:
+        # o histórico do assistente pertence ao usuário: sai junto (senão o banco recusa a exclusão)
+        MensagemAssistente.query.filter_by(usuario_id=usuario.id).delete(synchronize_session=False)
+        PendenciaAssistente.query.filter_by(usuario_id=usuario.id).delete(synchronize_session=False)
         db.session.delete(usuario)
         db.session.commit()
         flash("Usuário excluído.", "sucesso")

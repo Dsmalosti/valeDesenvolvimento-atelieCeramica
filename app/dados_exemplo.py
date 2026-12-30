@@ -16,10 +16,15 @@ from .models import (
     Esmalte,
     EsmalteIngrediente,
     Fornada,
+    Fornecedor,
     Forno,
+    ItemOrcamento,
+    ItemPrecificacao,
     ItemVenda,
     Material,
     Mensalidade,
+    Orcamento,
+    Precificacao,
     Presenca,
     Produto,
     Professor,
@@ -216,6 +221,54 @@ def popular():
                            vencimento=hoje + timedelta(days=7), fornecedor="Fornos Técnica", entrou_estoque=False))
     db.session.add(Despesa(descricao="Aluguel do ateliê", categoria="Aluguel", valor=D("2400"),
                            vencimento=_inicio_mes(hoje, -1) + timedelta(days=4), entrou_estoque=False))
+
+    # ---------- fornecedores ----------
+    db.session.add_all([
+        Fornecedor(nome="Cerâmica Paulista", categoria="Argila", contato="Sérgio", telefone="(11) 4002-1000",
+                   email="vendas@ceramicapaulista.exemplo", prazo_entrega="3 dias úteis", ativo=True,
+                   observacoes="Argilas de grés e vermelha em sacos de 15 kg. Entrega grátis acima de 300 kg."),
+        Fornecedor(nome="Minérios SP", categoria="Matérias-primas", contato="Ana Paula", telefone="(11) 4002-2000",
+                   site="@minerios.sp", prazo_entrega="5 dias úteis", ativo=True,
+                   observacoes="Feldspato, sílica, caulim e óxidos. Pedido mínimo R$ 150."),
+        Fornecedor(nome="Esmaltes Brasil", categoria="Esmaltes e óxidos", telefone="(11) 4002-3000",
+                   site="esmaltesbrasil.exemplo", prazo_entrega="7 dias", ativo=True),
+        Fornecedor(nome="Fornos Técnica", categoria="Fornos e manutenção", contato="Jorge", telefone="(11) 4002-4000",
+                   ativo=True, observacoes="Manutenção de fornos elétricos, troca de resistências e termopares."),
+    ])
+
+    # ---------- precificação ----------
+    argila_b = materiais["Argila branca (grés)"]
+    esmalte_t = materiais["Esmalte transparente pronto"]
+    embalagem = materiais["Papel de seda e caixas"]
+    for prod, kg_argila, litros_esmalte, peso, horas, preco in (
+        (produtos[0], "0.5", "0.04", "0.35", "0.5", None),
+        (produtos[1], "1.2", "0.08", "0.9", "0.75", "120"),
+    ):
+        prec = Precificacao(nome=prod.nome, produto=prod, peso_kg=D(peso), custo_queima_kg=D("3.20"), queimas=2,
+                            horas=D(horas), valor_hora=D("40"), outros_custos=D("0"), custo_fixo=D("6.50"),
+                            perda_pct=D("10"), margem_pct=D("30"), taxa_pct=D("4"),
+                            preco_final=D(preco) if preco else None)
+        prec.itens = [ItemPrecificacao(material=m, descricao=m.nome, unidade=m.unidade, quantidade=D(q),
+                                       custo_unitario=m.custo_unitario)
+                      for m, q in ((argila_b, kg_argila), (esmalte_t, litros_esmalte), (embalagem, "1"))]
+        db.session.add(prec)
+
+    # ---------- orçamentos ----------
+    o1 = Orcamento(cliente=clientes[0], data=hoje - timedelta(days=3), validade=hoje + timedelta(days=12),
+                   status="Aberto", prazo_entrega="30 dias após a aprovação",
+                   condicoes="50% na aprovação e 50% na entrega.\nEntrega em São Paulo inclusa.")
+    o1.itens = [ItemOrcamento(produto=produtos[0], descricao="Caneca esmaltada 300 ml com logo do café",
+                              quantidade=40, preco_unitario=D("78")),
+                ItemOrcamento(descricao="Pires personalizado (sob encomenda)", quantidade=40, preco_unitario=D("35"))]
+    o2 = Orcamento(nome_cliente="Marcos Vieira", contato="(11) 95555-4004", data=hoje - timedelta(days=10),
+                   validade=hoje + timedelta(days=5), status="Aprovado", desconto=D("20"),
+                   condicoes="Pagamento na retirada (Pix ou cartão).")
+    o2.itens = [ItemOrcamento(produto=produtos[1], descricao=produtos[1].nome, quantidade=6, preco_unitario=D("120")),
+                ItemOrcamento(produto=produtos[2], descricao=produtos[2].nome, quantidade=6, preco_unitario=D("95"))]
+    o3 = Orcamento(cliente=clientes[2], data=hoje - timedelta(days=40), validade=hoje - timedelta(days=25),
+                   status="Recusado", observacoes="Achou caro; voltar a oferecer no fim do ano.")
+    o3.itens = [ItemOrcamento(produto=produtos[5], descricao=produtos[5].nome, quantidade=10, preco_unitario=D("210"))]
+    db.session.add_all([o1, o2, o3])
 
     db.session.commit()
     return "dados-exemplo: sistema preenchido com dados de demonstração."

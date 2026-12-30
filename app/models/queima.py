@@ -2,13 +2,13 @@
 from decimal import Decimal
 
 from ..extensions import db
-from .base import TimestampMixin
+from .base import AtelieMixin, TimestampMixin
 
 FORMAS_COBRANCA = [("kg", "Por peso (kg)"), ("m3", "Por volume (m³)"), ("fixo", "Valor fixo")]
 STATUS_QUEIMA = ["Recebida", "Queimada", "Entregue", "Cancelada"]
 
 
-class QueimaTerceiro(TimestampMixin, db.Model):
+class QueimaTerceiro(AtelieMixin, TimestampMixin, db.Model):
     __tablename__ = "queimas_terceiros"
 
     id = db.Column(db.Integer, primary_key=True)

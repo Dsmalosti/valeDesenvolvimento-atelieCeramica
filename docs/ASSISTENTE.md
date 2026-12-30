@@ -1,40 +1,63 @@
-# Assistente do estoque (site e WhatsApp)
+# Assistente do ateliê (site e WhatsApp)
 
-O assistente entende mensagens como "chegaram 20 kg de argila branca, paguei 190" e atualiza o estoque.
-Ele sempre mostra um resumo e só grava depois do **SIM**. A confirmação vale por 15 minutos.
+O assistente entende mensagens como "hoje vieram Ana e Marcos" ou "chegaram 20 kg de argila branca, paguei 190"
+e faz a ação no sistema. Ele sempre mostra um resumo e só grava depois do **SIM**.
 
-## O que ele faz hoje
+## O que ele faz
 
-| Mensagem | O que acontece |
-|---|---|
-| `chegaram 20 kg de argila branca, paguei 190` | entrada no estoque; com valor, admin também lança a compra em Despesas (paga hoje) |
-| `comprei 2 sacos de 15 kg de argila, boleto de 240` | 30 kg de entrada; "boleto/a prazo" lança a despesa **a pagar** |
-| `comprei 10 kg de feldspato a 9,50 o kg` | calcula o total (R$ 95,00) |
-| `usei 500 g de óxido de cobalto` | baixa no estoque, convertendo g → kg |
-| `argila branca +10` / `argila: -3` | entrada / saída rápida |
-| `quanto tem de argila?` | mostra todos os materiais com "argila" no nome |
-| `o que está acabando?` | materiais abaixo do mínimo |
-| `estoque` | resumo do estoque |
-| `sim` / `não` / `2` | confirma, cancela ou escolhe uma opção da lista |
+O catálogo completo, com os campos de cada ferramenta, fica no site em **Assistente → Ver tudo o que ele sabe fazer**
+(`/assistente/ferramentas`).
 
-- Material com nome parecido (ou com erro de digitação) é encontrado; se houver mais de um, ele pergunta qual.
-- Material que não existe vira um cadastro novo (com tipo adivinhado pelo nome), depois do SIM.
-- Usuários da equipe dão entrada e baixa, mas só administradores lançam compras em Despesas.
+| Área | Ferramenta | Tipo | Exemplo |
+|---|---|---|---|
+| Escola | `cadastrar_aluno` | ação | novo aluno José Silva, turma de terça 19h, mensalidade 280 dia 10 |
+| Escola | `registrar_presenca` | ação | hoje vieram Ana, José e Marcos / a turma de terça veio toda |
+| Escola | `presencas_do_dia` | consulta | quem veio ontem? |
+| Escola | `receber_mensalidade` | ação | o José pagou a mensalidade no pix |
+| Escola | `mensalidades_em_aberto` | consulta | quem está devendo? |
+| Escola | `buscar_aluno` | consulta | ficha do José |
+| Vendas | `lancar_venda` | ação | vendi 2 canecas grandes para a Marina no pix |
+| Vendas | `vendas_do_periodo` | consulta | quanto vendi hoje? |
+| Estoque | `entrada_estoque` | ação | chegaram 20 kg de argila branca, paguei 190 |
+| Estoque | `saida_estoque` | ação | usei 2,5 kg de argila branca |
+| Estoque | `consultar_estoque` | consulta | quanto tem de argila? |
+| Estoque | `materiais_para_repor` | consulta | o que está acabando? |
+| Financeiro (admin) | `lancar_despesa` | ação | conta de luz de 320, vence dia 15 |
+| Financeiro (admin) | `resumo_financeiro` | consulta | como está o financeiro? |
+| Financeiro (admin) | `contas_a_pagar` | consulta | quais contas tenho para pagar? |
+
+- **Ações** mostram um resumo e só gravam depois do **SIM** (vale por 15 minutos). **Consultas** respondem na hora.
+- Nomes parecidos ou com erro de digitação são encontrados; se houver mais de um, ele mostra uma lista numerada.
+- Usuários da equipe não veem nem usam as ferramentas marcadas como admin.
+- **Sem IA**, todas funcionam no modo simples, com frases diretas como as dos exemplos.
 
 ## Como está organizado
 
 ```
 app/assistente/
-  interpretador.py  entende o texto por regras (sem IA, de graça)
-  ia.py             entende o texto com IA (Claude), se houver chave
-  materiais.py      acha o material pelo nome, converte unidades, formata números
-  acoes.py          monta o resumo para confirmação e grava no banco
-  conversa.py       guarda o histórico e a pendência (SIM/NÃO) de cada usuário
-  whatsapp.py       assinatura, leitura e envio de mensagens do WhatsApp
-app/routes/assistente.py  tela /assistente e webhook /whatsapp/webhook
+  ferramentas/        o catálogo: um arquivo por área
+    base.py           o que é uma ferramenta (nome, descrição, campos, tipo, só admin) e o registro
+    escola.py  vendas.py  estoque.py  financeiro.py
+  conversa.py         recebe a mensagem, cuida do SIM/NÃO/número e chama a IA ou as regras
+  ia.py               provedores de IA (Claude e os compatíveis com OpenAI) com "tool use"
+  regras.py           modo simples: entende frases diretas sem IA, para todas as ferramentas
+  interpretador.py    regras de estoque (quantidades, unidades, valores) e SIM/NÃO/número
+  materiais.py        achar pelo nome, converter unidades, formatar números
+  datas.py            "hoje" no horário de Brasília, leitura de datas
+  whatsapp.py         assinatura, leitura e envio de mensagens do WhatsApp
 ```
 
-A IA só transforma o texto em dados (ação, material, quantidade, valor...). Quem confere e grava é o código do sistema.
+A IA recebe o catálogo de ferramentas, o histórico recente da conversa e a lista de alunos, turmas, peças e materiais.
+Ela só escolhe a ferramenta e preenche os campos. Quem confere e grava é o código do sistema.
+
+### Para criar uma ferramenta nova
+
+1. No arquivo da área, escreva `preparar(dados, usuario)` (monta o resumo com `confirmar(...)`, ou pergunta com
+   `mensagem(...)`/`escolher(...)`) e `executar(dados, usuario)` (grava e devolve o texto). Consultas só precisam de `executar`.
+2. Registre com `registrar(Ferramenta(nome=..., titulo=..., descricao=..., campos=..., obrigatorios=..., tipo=..., so_admin=..., area=...))`.
+3. Pronto: ela aparece para a IA e na tela do catálogo. Capriche na `descricao`: é por ela que a IA decide quando usar.
+4. Para funcionar também no modo simples (sem IA), crie em `regras.py` uma função que reconheça a frase e devolva
+   `("nome_da_ferramenta", {campos})`, e coloque-a na lista `RECONHECEDORES`.
 
 ## 1. Atualizar o banco
 
@@ -44,18 +67,35 @@ flask db upgrade
 
 Cria as tabelas `assistente_mensagens` e `assistente_pendencias` e o campo WhatsApp do usuário. No Render isso já roda sozinho no deploy.
 
-## 2. (Opcional) Ligar a IA
+## 2. (Opcional) Ligar uma IA
 
-Sem chave, o assistente funciona por regras: entende frases diretas como as da tabela.
-Com IA, entende frases mais soltas ("a Cerâmica Sul entregou aquelas duas caixas de argila vermelha de 15 quilos").
+**Sem IA** o assistente funciona no *modo simples* (`app/assistente/regras.py`): grátis, sem chave, entende
+frases diretas para todas as ferramentas (ex.: "hoje vieram Ana e Marcos", "o José pagou a mensalidade no pix").
 
-1. Crie uma chave em https://console.anthropic.com (é cobrada por uso; cada mensagem custa frações de centavo com o modelo Haiku).
-2. No `.env` (ou nas variáveis do Render):
-   ```
-   ANTHROPIC_API_KEY=sk-ant-...
-   ASSISTENTE_MODELO=claude-haiku-5-5
-   ```
-3. A tela do assistente passa a mostrar "Interpretação: IA (Claude)". Se a IA falhar, ele volta para as regras.
+**Com IA** ele entende frases soltas ("o Zé começou hoje na turma de terça"). Escolha um provedor no `.env`:
+
+```
+IA_PROVEDOR=gemini        # claude | gemini | groq | openrouter | deepseek | ollama | openai
+IA_CHAVE=sua-chave
+IA_MODELO=                # opcional: vazio usa o padrão abaixo
+```
+
+| Provedor | Onde pegar a chave | Custo | Modelo padrão |
+|---|---|---|---|
+| `gemini` | aistudio.google.com → Get API key | plano grátis com limite diário, sem cartão | `gemini-flash-latest` |
+| `groq` | console.groq.com → API Keys | plano grátis com limite diário, sem cartão | `openai/gpt-oss-120b` |
+| `openrouter` | openrouter.ai → Keys | modelos terminados em `:free` são grátis (com limite) | obrigatório informar |
+| `claude` | console.anthropic.com | pago (mínimo US$ 5; cerca de US$ 1 a cada mil mensagens) | `claude-haiku-5-5` |
+| `deepseek` | platform.deepseek.com | pago (barato); dados processados na China | `deepseek-chat` |
+| `ollama` | não precisa (roda no seu PC) | grátis; precisa de PC forte; não roda no Render grátis | `qwen3:8b` |
+| `openai` | platform.openai.com | pago | obrigatório informar |
+
+- Os nomes de modelos mudam com o tempo: se der erro de modelo, copie o nome exato do painel do provedor para `IA_MODELO`.
+- Se a IA falhar (sem crédito, limite do plano grátis, fora do ar), o assistente usa o modo simples automaticamente.
+- A tela do assistente mostra qual IA está ligada. Erros da IA aparecem no terminal do `flask run`.
+- `ANTHROPIC_API_KEY` sozinha (configuração antiga) continua ligando o Claude.
+- O assistente envia nomes de alunos e valores para o provedor escolhido. Confira os termos de uso de dados
+  (planos grátis podem usar os dados para melhorar os modelos) e a LGPD antes de usar com dados reais.
 
 ## 3. (Opcional) Ligar o WhatsApp
 

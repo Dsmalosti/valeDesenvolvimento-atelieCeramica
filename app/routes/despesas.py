@@ -78,7 +78,9 @@ def listar():
 
 @bp.route("/nova", methods=["GET", "POST"])
 def nova():
-    despesa = Despesa(vencimento=date.today(), categoria=request.args.get("categoria", "Outros"))
+    fornecedor = (request.args.get("fornecedor") or "").strip() or None
+    despesa = Despesa(vencimento=date.today(), fornecedor=fornecedor,
+                      categoria=request.args.get("categoria", "Material" if fornecedor else "Outros"))
     if request.method == "POST":
         try:
             salvar_despesa(despesa, request.form)

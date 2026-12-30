@@ -2,11 +2,11 @@
 
 {% macro valor(v) -%}{{ '' if v is none else v }}{%- endmacro %}
 
-{% macro campo(nome, label, v=None, tipo='text', obrigatorio=false, passo=None, dica=None) %}
+{% macro campo(nome, label, v=None, tipo='text', obrigatorio=false, passo=None, dica=None, lista=None) %}
 <label class="campo">
   <span>{{ label }}{% if obrigatorio %} *{% endif %}</span>
   <input type="{{ tipo }}" name="{{ nome }}" value="{{ valor(v) }}"
-         {% if passo %}step="{{ passo }}"{% endif %} {% if obrigatorio %}required{% endif %}>
+         {% if passo %}step="{{ passo }}"{% endif %} {% if obrigatorio %}required{% endif %} {% if lista %}list="{{ lista }}" autocomplete="off"{% endif %}>
   {% if dica %}<small>{{ dica }}</small>{% endif %}
 </label>
 {% endmacro %}
@@ -63,4 +63,11 @@
   <h1>{{ titulo }}</h1>
   {% if url_novo %}<a href="{{ url_novo }}" class="botao">+ {{ texto_novo }}</a>{% endif %}
 </header>
+{% endmacro %}
+
+{# sugestões do campo "Fornecedor" (cadastro de Fornecedores) #}
+{% macro lista_fornecedores() %}
+<datalist id="lista-fornecedores">
+  {% for nome in nomes_fornecedores() %}<option value="{{ nome }}">{% endfor %}
+</datalist>
 {% endmacro %}

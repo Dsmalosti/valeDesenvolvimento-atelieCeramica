@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}Fornecedores{% endblock %}
+{% block conteudo %}
+{{ m.cabecalho("Fornecedores", url_for('fornecedores.novo'), "Novo fornecedor") }}
+
+<form class="filtros" method="get">
+  <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome, contato, telefone ou o que vende">
+  <select name="categoria">
+    <option value="">Todas as categorias</option>
+    {% for c in categorias %}<option {% if c == categoria %}selected{% endif %}>{{ c }}</option>{% endfor %}
+  </select>
+  <button class="botao secundario">Buscar</button>
+</form>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Fornecedor</th><th>Categoria</th><th>Contato</th><th>Telefone</th>{% if current_user.is_admin %}<th class="num">Compras</th>{% endif %}<th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for f in fornecedores %}
+    {% set qtd, total = compras.get(f.nome.strip().lower(), (0, 0)) %}
+    <tr>
+      <td><a href="{{ url_for('fornecedores.detalhe', id=f.id) }}">{{ f.nome }}</a></td>
+      <td>{{ f.categoria or '-' }}</td>
+      <td>{{ f.contato or '-' }}</td>
+      <td>{{ f.telefone or '-' }}</td>
+      {% if current_user.is_admin %}<td class="num">{% if qtd %}{{ total|moeda }} <small style="color:var(--suave)">({{ qtd }})</small>{% else %}-{% endif %}</td>{% endif %}
+      <td>{{ m.status(f.ativo) }}</td>
+      <td class="acoes">
+        <a href="{{ url_for('fornecedores.editar', id=f.id) }}">Editar</a>
+        {{ m.excluir(url_for('fornecedores.excluir', id=f.id), 'Excluir o fornecedor ' ~ f.nome ~ '?') }}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="vazio">Nenhum fornecedor cadastrado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

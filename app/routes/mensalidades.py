@@ -21,6 +21,8 @@ def _voltar(mensalidade=None):
         return redirect(url_for("alunos.ficha", id=mensalidade.aluno_id))
     if origem == "aluno" and mensalidade:
         return redirect(url_for("mensalidades.listar", aluno_id=mensalidade.aluno_id))
+    if origem == "atrasadas":
+        return redirect(url_for("mensalidades.listar", status="Atrasada"))
     mes = mensalidade.competencia.strftime("%Y-%m") if mensalidade else None
     return redirect(url_for("mensalidades.listar", mes=mes))
 
@@ -35,6 +37,11 @@ def listar():
     if aluno:
         competencia = None
         query = query.filter(Mensalidade.aluno_id == aluno.id).order_by(Mensalidade.competencia.desc())
+    elif status == "Atrasada" and not request.args.get("mes"):
+        # vindo do painel: todas as atrasadas, de qualquer mês
+        competencia = None
+        query = query.filter(Mensalidade.data_pagamento.is_(None), Mensalidade.vencimento < date.today()) \
+            .order_by(Mensalidade.vencimento, Aluno.nome)
     else:
         competencia = ler_competencia(request.args.get("mes"))
         query = query.filter(Mensalidade.competencia == competencia).order_by(Aluno.nome)

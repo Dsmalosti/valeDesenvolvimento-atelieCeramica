@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "orcamentos/_status.html" as st %}
+{% block titulo %}Orçamento #{{ orc.id }}{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>Orçamento #{{ orc.id }} {{ st.etiqueta(orc) }}</h1>
+  <div class="acoes">
+    <a href="{{ url_for('orcamentos.imprimir', id=orc.id) }}" class="botao secundario" target="_blank">Imprimir / PDF</a>
+    {% if orc.status != 'Convertido' %}<a href="{{ url_for('orcamentos.editar', id=orc.id) }}" class="botao secundario">Editar</a>{% endif %}
+    <a href="{{ url_for('orcamentos.listar') }}" class="botao secundario">Voltar</a>
+  </div>
+</header>
+
+{% if orc.status == 'Convertido' %}
+  <div class="alerta sucesso">Este orçamento virou a {% if orc.venda %}<a href="{{ url_for('vendas.detalhe', id=orc.venda_id) }}">venda #{{ orc.venda_id }}</a>{% else %}venda{% endif %}.</div>
+{% else %}
+<div class="cartao acoes-orcamento">
+  <strong>O cliente respondeu?</strong>
+  {% if orc.status != 'Recusado' %}
+  <form method="post" action="{{ url_for('orcamentos.gerar_venda', id=orc.id) }}" class="inline">
+    {{ csrf_campo() }}<button class="botao">Aprovado: gerar a venda</button>
+  </form>
+  {% endif %}
+  {% for s, rotulo in [('Aprovado', 'Marcar como aprovado'), ('Recusado', 'Marcar como recusado'), ('Aberto', 'Reabrir')] if s != orc.status %}
+  <form method="post" action="{{ url_for('orcamentos.situacao', id=orc.id) }}" class="inline">
+    {{ csrf_campo() }}<input type="hidden" name="status" value="{{ s }}"><button class="botao secundario">{{ rotulo }}</button>
+  </form>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="grade-2">
+  <div class="cartao">
+    <h2>Cliente</h2>
+    <dl class="dados">
+      <dt>Cliente</dt><dd>{{ orc.para_quem }}{% if not orc.cliente %} <small style="color:var(--suave)">(sem cadastro)</small>{% endif %}</dd>
+      <dt>Contato</dt><dd>{{ orc.contato or (orc.cliente.telefone if orc.cliente else none) or '-' }}</dd>
+      <dt>Data</dt><dd>{{ orc.data|data_br }}</dd>
+      <dt>Válido até</dt><dd>{{ orc.validade|data_br }}</dd>
+      <dt>Prazo de entrega</dt><dd>{{ orc.prazo_entrega or '-' }}</dd>
+    </dl>
+  </div>
+  <div class="cartao">
+    <h2>Condições e anotações</h2>
+    <dl class="dados">
+      <dt>Condições</dt><dd style="white-space:pre-line">{{ orc.condicoes or '-' }}</dd>
+      <dt>Anotações internas</dt><dd style="white-space:pre-line">{{ orc.observacoes or '-' }}</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="tabela">
+<table>
+  <thead><tr><th>Item</th><th class="num">Qtd.</th><th class="num">Preço unit.</th><th class="num">Total</th></tr></thead>
+  <tbody>
+  {% for i in orc.itens %}
+    <tr>
+      <td>{{ i.descricao }}{% if not i.produto_id %} <span class="etiqueta">personalizada</span>{% endif %}</td>
+      <td class="num">{{ i.quantidade }}</td>
+      <td class="num">{{ i.preco_unitario|moeda }}</td>
+      <td class="num">{{ i.total|moeda }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><td colspan="3" class="num">Subtotal</td><td class="num">{{ orc.subtotal|moeda }}</td></tr>
+    {% if orc.desconto %}<tr><td colspan="3" class="num">Desconto</td><td class="num">− {{ orc.desconto|moeda }}</td></tr>{% endif %}
+    <tr><th colspan="3" class="num">Total</th><th class="num">{{ orc.total|moeda }}</th></tr>
+  </tfoot>
+</table>
+</div>
+
+<div class="acoes-form">
+  <form method="post" action="{{ url_for('orcamentos.duplicar', id=orc.id) }}" class="inline">
+    {{ csrf_campo() }}<button class="botao secundario">Duplicar orçamento</button>
+  </form>
+  {{ m.excluir(url_for('orcamentos.excluir', id=orc.id), 'Excluir o orçamento #' ~ orc.id ~ '?') }}
+</div>
+{% endblock %}

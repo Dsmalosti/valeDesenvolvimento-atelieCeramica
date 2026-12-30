@@ -1,10 +1,62 @@
 {% extends "base.html" %}
 {% block titulo %}Painel{% endblock %}
 {% block conteudo %}
+{% macro icone(nome) %}<svg class="icone" aria-hidden="true"><use href="{{ url_for('static', filename='img/icones.svg') }}#i-{{ nome }}"/></svg>{% endmacro %}
 <header class="topo">
   <h1>Painel</h1>
-  <a href="{{ url_for('vendas.nova') }}" class="botao">+ Nova venda</a>
+  <span class="saudacao">{{ ['Bom dia', 'Boa tarde', 'Boa noite'][0 if agora_hora < 12 else (1 if agora_hora < 18 else 2)] }}, {{ current_user.nome.split()[0] }}</span>
 </header>
+
+{# Lei de Hick: só as tarefas mais comuns, a um clique #}
+<nav class="acoes-rapidas" aria-label="Ações rápidas">
+  {% for a in acoes %}
+    <a href="{{ a.url }}" class="{{ 'principal' if loop.first }}">{{ icone(a.icone) }}<span>{{ a.rotulo }}</span></a>
+  {% endfor %}
+</nav>
+
+{# Zeigarnik: a lista pela metade fica à vista até terminar #}
+{% if primeiros_passos %}
+<section class="cartao primeiros-passos" data-atelie="{{ atelie_atual.id if atelie_atual else '' }}">
+  <div class="pp-topo">
+    <div>
+      <h2>Primeiros passos</h2>
+      <p>{{ primeiros_passos.feitos }} de {{ primeiros_passos.total }} feitos. Complete para deixar o ateliê pronto.</p>
+    </div>
+    <button type="button" class="link pp-fechar" title="Esconder esta lista">Esconder</button>
+  </div>
+  <div class="pp-barra" role="progressbar" aria-valuenow="{{ primeiros_passos.porcento }}" aria-valuemin="0" aria-valuemax="100"
+       aria-label="Progresso dos primeiros passos"><span style="width: {{ primeiros_passos.porcento }}%"></span></div>
+  <ol>
+    {% for p in primeiros_passos.passos %}
+      <li class="{{ 'feito' if p.feito }}">
+        {% if p.feito %}<span class="pp-check" aria-label="feito">✓</span><span>{{ p.texto }}</span>
+        {% else %}<span class="pp-check"></span><a href="{{ p.url }}">{{ p.texto }}</a><small>{{ p.tela }}</small>{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{# Von Restorff: o urgente separado e destacado, não perdido nas tabelas #}
+<section class="atencao" aria-label="Precisa de atenção">
+  {% if pendencias %}
+    <h2>Precisa de atenção</h2>
+    <ul>
+      {% for p in pendencias %}
+        <li class="{{ p.nivel }}">
+          <a href="{{ p.url }}">
+            {{ icone(p.icone) }}
+            <span class="txt">{{ p.titulo }}</span>
+            {% if p.valor is defined %}<strong>{{ p.valor|moeda }}</strong>{% endif %}
+            <span class="ir" aria-hidden="true">›</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="tudo-em-dia">{{ icone('check') }} Tudo em dia: nenhuma conta, mensalidade ou orçamento pendente.</p>
+  {% endif %}
+</section>
 
 <section class="grade">
   <div class="indicador"><span>Vendas no mês</span><strong>{{ vendas_mes.total|moeda }}</strong>
@@ -129,4 +181,17 @@
 </div>
 {% endblock %}
 
-{% block scripts %}{% if grafico is defined %}<script src="{{ url_for('static', filename='js/grafico.js') }}"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if grafico is defined %}<script src="{{ url_for('static', filename='js/grafico.js') }}"></script>{% endif %}
+<script>
+  (function () {
+    var caixa = document.querySelector('.primeiros-passos');
+    if (!caixa) return;
+    var chave = 'pp-escondido:' + caixa.dataset.atelie;
+    try { if (localStorage.getItem(chave) === '1') caixa.hidden = true; } catch (e) {}
+    caixa.querySelector('.pp-fechar').addEventListener('click', function () {
+      caixa.hidden = true;
+      try { localStorage.setItem(chave, '1'); } catch (e) {}
+    });
+  })();
+</script>
+{% endblock %}

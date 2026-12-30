@@ -92,10 +92,13 @@ valeDesenvolvimento-atelieCeramica/
 |---|---|---|
 | Painel | `/` | Vendas do mês, mensalidades previstas, próximas fornadas, materiais para repor |
 | Vendas | `/vendas` | CRUD com vários produtos por venda; baixa o estoque do catálogo (devolve ao cancelar/excluir) |
+| Orçamentos | `/orcamentos` | Propostas com peças do catálogo ou personalizadas, validade, condições e versão para imprimir/PDF; aprovado, vira venda (com baixa no estoque) |
 | Relatório | `/vendas/relatorio` | Faturamento, ticket médio, por produto, por forma de pagamento e por dia |
 | Clientes | `/clientes` | CRUD com busca |
 | Catálogo | `/produtos` | CRUD com preço, custo, margem e estoque |
+| Precificação | `/precificacao` | Custo real da peça (materiais do estoque, queima por kg das fornadas, mão de obra, perdas e parte dos gastos fixos) e preço sugerido pela margem e taxas; leva o preço para o catálogo |
 | Estoque | `/estoque` | CRUD de materiais + entrada/saída rápida e alerta de estoque mínimo |
+| Fornecedores | `/fornecedores` | Contatos, prazos, materiais e histórico de compras de cada fornecedor; sugere o nome nas compras e no estoque |
 | Fornos | `/fornos` | CRUD com volume útil (m³) e potência |
 | Fornadas | `/fornadas` | CRUD das queimas com custo total, custo por kg, custo por m³ e ocupação do forno |
 | Queima de terceiros | `/queimas` | Peças de clientes/alunos cobradas por kg, m³ ou valor fixo, com custo real das fornadas como referência e margem |

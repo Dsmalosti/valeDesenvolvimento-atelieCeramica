@@ -2,13 +2,13 @@ from datetime import date
 from decimal import Decimal
 
 from ..extensions import db
-from .base import TimestampMixin
+from .base import AtelieMixin, TimestampMixin
 
 FORMAS_PAGAMENTO = ["Pix", "Dinheiro", "Cartão de crédito", "Cartão de débito", "Transferência", "Outro"]
 STATUS_VENDA = ["Paga", "Pendente", "Cancelada"]
 
 
-class Venda(TimestampMixin, db.Model):
+class Venda(AtelieMixin, TimestampMixin, db.Model):
     __tablename__ = "vendas"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -34,7 +34,7 @@ class Venda(TimestampMixin, db.Model):
         return f"<Venda {self.id}>"
 
 
-class ItemVenda(db.Model):
+class ItemVenda(AtelieMixin, db.Model):
     __tablename__ = "itens_venda"
 
     id = db.Column(db.Integer, primary_key=True)

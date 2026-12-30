@@ -2,10 +2,10 @@
 from decimal import Decimal
 
 from ..extensions import db
-from .base import TimestampMixin
+from .base import AtelieMixin, TimestampMixin
 
 
-class Presenca(db.Model):
+class Presenca(AtelieMixin, db.Model):
     __tablename__ = "presencas"
     __table_args__ = (db.UniqueConstraint("aluno_id", "data", name="uq_presenca_aluno_data"),)
 
@@ -16,7 +16,7 @@ class Presenca(db.Model):
     aluno = db.relationship("Aluno", back_populates="presencas")
 
 
-class Consumo(TimestampMixin, db.Model):
+class Consumo(AtelieMixin, TimestampMixin, db.Model):
     """O que o aluno usou e paga à parte: argila, esmalte, queima de peças..."""
 
     __tablename__ = "consumos"

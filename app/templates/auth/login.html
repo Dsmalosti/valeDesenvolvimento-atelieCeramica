@@ -19,6 +19,9 @@
     <span>Manter conectado</span>
   </label>
   <button type="submit" class="botao largo">Entrar</button>
+  {% if config.CADASTRO_ABERTO %}
+  <p class="auth__trocar">Ainda não tem conta? <a href="{{ url_for('auth.criar_conta') }}">Cadastre seu ateliê</a></p>
+  {% endif %}
 </form>
 <p class="auth__foot">{{ nome_sistema }} · da Vale Tec · 2026</p>
 {% endblock %}

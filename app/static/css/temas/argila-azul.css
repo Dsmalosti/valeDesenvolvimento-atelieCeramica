@@ -1,0 +1,39 @@
+/* Tema "argila-azul": marrom café #5B3F31, azul céu #BFD3E3 e creme #F5E6C8.
+   Menu marrom, item ativo creme, botões azuis com texto marrom, páginas em creme claro. Para usar: TEMA=argila-azul no .env.
+   O pincel do logo também fica azul (img/marca-argila-azul.svg).
+   Contrastes: texto do botão 6,2:1 · creme/marrom 7,8:1 · links 5,2:1 · texto corrido 14,4:1. */
+:root {
+  --primaria: #5B3F31;        /* títulos e textos fortes */
+  --primaria-hover: #48311F;
+  --dourado: #F5E6C8;         /* nome antigo do "destaque" */
+  --vermelho-marca: #BFD3E3;
+  --acao: #BFD3E3;            /* botões principais */
+  --acao-hover: #A9C3D9;
+  --acao-texto: #5B3F31;      /* texto marrom sobre o azul claro */
+  --dourado-escuro: #3E6B8F;  /* links: o azul mais fechado para ler sobre o creme */
+  --creme: #FBF5EA;           /* fundo das páginas */
+  --areia: #F5E6C8;           /* cabeçalho de tabela, etiquetas */
+  --borda: #E8DCC6;
+  --texto: #2E1F17;           /* texto corrido */
+  --suave: #6E5A4E;           /* texto secundário */
+  --verde: #2E7D4F;           /* estado pago/ok */
+  --vermelho: #B02A1C;        /* erro/atraso (continua vermelho: é aviso) */
+  --amarelo: #7A5600;
+  --barro: var(--dourado-escuro);
+  --foco: 0 0 0 3px rgba(62, 107, 143, .30);
+  --foco-borda: #3E6B8F;
+
+  /* menu lateral */
+  --menu-fundo: #5B3F31;
+  --menu-texto: #F5E6C8;
+  --menu-grupo: #C9AE90;
+  --menu-ativo-fundo: #F5E6C8;
+  --menu-ativo-texto: #5B3F31;
+  --menu-destaque: #BFD3E3;
+  --menu-destaque-fundo: rgba(191, 211, 227, .22);
+
+  /* tela de login */
+  --login-fundo: #5B3F31;
+  --login-brilho-1: rgba(245, 230, 200, .10);
+  --login-brilho-2: rgba(0, 0, 0, .18);
+}

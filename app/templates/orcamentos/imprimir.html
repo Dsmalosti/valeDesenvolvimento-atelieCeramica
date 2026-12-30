@@ -1,0 +1,90 @@
+{# Orçamento para o cliente: abre sem o menu, pronto para imprimir ou "Salvar como PDF". #}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orçamento {{ orc.id }} · {{ atelie_atual.nome if atelie_atual else nome_sistema }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/temas/' ~ tema ~ '.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    body { background: #fff; display: block; min-height: 0; }
+    .folha { max-width: 760px; margin: 0 auto; padding: 40px 32px; color: var(--texto); }
+    .folha header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+                    border-bottom: 3px solid var(--primaria); padding-bottom: 18px; margin-bottom: 24px; }
+    .folha h1 { margin: 0; font-size: 26px; color: var(--primaria); }
+    .folha .atelie small, .folha .numero small { display: block; color: var(--suave); font-size: 13px; line-height: 1.5; }
+    .folha .numero { text-align: right; }
+    .folha .numero strong { font-family: var(--fonte-titulo); font-size: 18px; color: var(--primaria); }
+    .folha .para { margin-bottom: 20px; }
+    .folha .para span { color: var(--suave); font-size: 13px; display: block; }
+    .folha table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    .folha th, .folha td { padding: 10px 8px; border-bottom: 1px solid var(--borda); text-align: left; font-size: 14px; }
+    .folha th { background: var(--areia); font-weight: 600; }
+    .folha .num { text-align: right; white-space: nowrap; }
+    .folha tfoot th { background: none; font-size: 17px; border-bottom: 0; }
+    .folha .bloco { margin-bottom: 16px; font-size: 14px; }
+    .folha .bloco strong { display: block; color: var(--primaria); margin-bottom: 4px; }
+    .folha footer { margin-top: 36px; color: var(--suave); font-size: 12px; text-align: center; }
+    .barra { max-width: 760px; margin: 16px auto 0; padding: 0 32px; display: flex; gap: 10px; align-items: center; }
+    @media (max-width: 600px) {
+      .folha { padding: 20px 14px; }
+      .folha header { flex-direction: column; gap: 10px; }
+      .folha .numero { text-align: left; }
+      .folha th, .folha td { padding: 8px 4px; font-size: 13px; }
+      .barra { padding: 0 14px; }
+    }
+    @media print { .barra { display: none; } .folha { padding: 0; } @page { margin: 18mm; } }
+  </style>
+</head>
+<body>
+  <div class="barra">
+    <button class="botao" onclick="window.print()">Imprimir / salvar PDF</button>
+    <a class="botao secundario" href="{{ url_for('orcamentos.detalhe', id=orc.id) }}">Voltar</a>
+  </div>
+  <div class="folha">
+    <header>
+      <div class="atelie">
+        <h1>{{ atelie_atual.nome if atelie_atual else nome_sistema }}</h1>
+        {% if atelie_atual %}
+          {% if atelie_atual.telefone %}<small>{{ atelie_atual.telefone }}</small>{% endif %}
+          {% if atelie_atual.email %}<small>{{ atelie_atual.email }}</small>{% endif %}
+        {% endif %}
+      </div>
+      <div class="numero">
+        <strong>Orçamento nº {{ orc.id }}</strong>
+        <small>Data: {{ orc.data|data_br }}</small>
+        {% if orc.validade %}<small>Válido até: {{ orc.validade|data_br }}</small>{% endif %}
+      </div>
+    </header>
+
+    <div class="para">
+      <span>Para</span>
+      <strong>{{ orc.para_quem }}</strong>
+      {% set contato = orc.contato or (orc.cliente.telefone if orc.cliente else none) %}
+      {% if contato %}<br><small>{{ contato }}</small>{% endif %}
+    </div>
+
+    <table>
+      <thead><tr><th>Descrição</th><th class="num">Qtd.</th><th class="num">Valor unit.</th><th class="num">Total</th></tr></thead>
+      <tbody>
+      {% for i in orc.itens %}
+        <tr><td>{{ i.descricao }}</td><td class="num">{{ i.quantidade }}</td><td class="num">{{ i.preco_unitario|moeda }}</td><td class="num">{{ i.total|moeda }}</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        {% if orc.desconto %}
+        <tr><td colspan="3" class="num">Subtotal</td><td class="num">{{ orc.subtotal|moeda }}</td></tr>
+        <tr><td colspan="3" class="num">Desconto</td><td class="num">− {{ orc.desconto|moeda }}</td></tr>
+        {% endif %}
+        <tr><th colspan="3" class="num">Total</th><th class="num">{{ orc.total|moeda }}</th></tr>
+      </tfoot>
+    </table>
+
+    {% if orc.prazo_entrega %}<div class="bloco"><strong>Prazo de entrega</strong>{{ orc.prazo_entrega }}</div>{% endif %}
+    {% if orc.condicoes %}<div class="bloco"><strong>Condições</strong><span style="white-space:pre-line">{{ orc.condicoes }}</span></div>{% endif %}
+
+    <footer>Peças feitas à mão: pequenas variações de cor, forma e tamanho fazem parte do trabalho artesanal.</footer>
+  </div>
+</body>
+</html>

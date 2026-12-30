@@ -1,11 +1,11 @@
 from ..extensions import db
-from .base import TimestampMixin
+from .base import AtelieMixin, TimestampMixin
 
 TIPOS_MATERIAL = ["Argila", "Esmalte", "Engobe", "Óxido", "Matéria-prima", "Ferramenta", "Embalagem", "Outro"]
 UNIDADES = ["kg", "g", "L", "ml", "un"]
 
 
-class Material(TimestampMixin, db.Model):
+class Material(AtelieMixin, TimestampMixin, db.Model):
     """Insumos do estoque (argila, matérias-primas, embalagens...)."""
 
     __tablename__ = "materiais"

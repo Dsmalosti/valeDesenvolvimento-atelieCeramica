@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ p.nome }}{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>{{ p.nome }}</h1>
+  <div class="acoes">
+    <a href="{{ url_for('precificacao.editar', id=p.id) }}" class="botao secundario">Editar</a>
+    <a href="{{ url_for('precificacao.listar') }}" class="botao secundario">Voltar</a>
+  </div>
+</header>
+
+{% if mudaram %}
+<div class="alerta info">
+  O custo no estoque mudou desde esta conta:
+  {% for i in mudaram %}<strong>{{ i.descricao }}</strong> ({{ i.custo_unitario|moeda }} → {{ i.material.custo_unitario|moeda }}/{{ i.unidade }}){{ ', ' if not loop.last }}{% endfor %}.
+  <form method="post" action="{{ url_for('precificacao.atualizar_custos', id=p.id) }}" class="inline">
+    {{ csrf_campo() }}<button class="link">Atualizar a conta</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="grade">
+  <div class="indicador"><span>Custo total da peça</span><strong>{{ p.custo_total|moeda }}</strong></div>
+  <div class="indicador"><span>{{ 'Preço escolhido' if p.preco_final else 'Preço sugerido' }}</span><strong>{{ p.preco|moeda if p.preco is not none else '-' }}</strong>
+    {% if p.preco_final and p.preco_sugerido is not none %}<small>sugerido: {{ p.preco_sugerido|moeda }}</small>{% endif %}</div>
+  <div class="indicador"><span>Lucro por peça</span><strong style="{{ 'color:var(--vermelho)' if p.lucro is not none and p.lucro < 0 }}">{{ p.lucro|moeda if p.lucro is not none else '-' }}</strong>
+    {% if p.margem_real is not none %}<small>{{ p.margem_real|numero(1) }}% do preço</small>{% endif %}</div>
+</div>
+
+<div class="grade-2">
+  <div class="cartao">
+    <h2>De onde vem o custo</h2>
+    <table class="conta">
+      <tbody>
+        {% for i in p.itens %}
+        <tr><td>{{ i.descricao }} <small>{{ i.quantidade|numero(3) }} {{ i.unidade }} × {{ i.custo_unitario|moeda }}</small></td><td class="num">{{ i.total|moeda }}</td></tr>
+        {% endfor %}
+        <tr><td>Queima <small>{{ p.peso_kg|numero(3) if p.peso_kg else '0' }} kg × {{ p.custo_queima_kg|moeda }}/kg × {{ p.queimas or 0 }} queima(s)</small></td><td class="num">{{ p.custo_queima|moeda }}</td></tr>
+        <tr><td>Mão de obra <small>{{ p.horas|numero(2) if p.horas else '0' }} h × {{ p.valor_hora|moeda }}/h</small></td><td class="num">{{ p.custo_mao_obra|moeda }}</td></tr>
+        {% if p.outros_custos %}<tr><td>Outros custos</td><td class="num">{{ p.outros_custos|moeda }}</td></tr>{% endif %}
+        <tr class="sub"><td>Custo direto</td><td class="num">{{ p.custo_direto|moeda }}</td></tr>
+        <tr><td>Perdas e quebras <small>{{ p.perda_pct|numero(0) }}%</small></td><td class="num">{{ p.custo_perdas|moeda }}</td></tr>
+        <tr><td>Custos fixos do ateliê <small>aluguel, energia... por peça</small></td><td class="num">{{ p.custo_fixo|moeda }}</td></tr>
+        <tr class="total"><td>Custo total</td><td class="num">{{ p.custo_total|moeda }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="cartao">
+    <h2>Do preço ao lucro</h2>
+    <table class="conta">
+      <tbody>
+        <tr><td>Preço de venda</td><td class="num">{{ p.preco|moeda if p.preco is not none else '-' }}</td></tr>
+        <tr><td>Taxas <small>cartão, marketplace, impostos: {{ p.taxa_pct|numero(1) }}%</small></td><td class="num">− {{ p.taxas|moeda }}</td></tr>
+        <tr><td>Custo total</td><td class="num">− {{ p.custo_total|moeda }}</td></tr>
+        <tr class="total"><td>Lucro</td><td class="num">{{ p.lucro|moeda if p.lucro is not none else '-' }}</td></tr>
+      </tbody>
+    </table>
+    <p style="color:var(--suave);font-size:13px">Margem desejada: {{ p.margem_pct|numero(0) }}% do preço.{% if p.observacoes %}<br>{{ p.observacoes }}{% endif %}</p>
+
+    <h2 style="margin-top:18px">Catálogo</h2>
+    {% if p.produto %}
+      <p>Ligada a <a href="{{ url_for('produtos.editar', id=p.produto_id) }}">{{ p.produto.nome }}</a>: hoje com custo {{ p.produto.custo|moeda }} e preço {{ p.produto.preco|moeda }}.</p>
+    {% else %}
+      <p style="color:var(--suave)">Esta peça ainda não está no catálogo.</p>
+    {% endif %}
+    {% if p.preco is not none %}
+    <form method="post" action="{{ url_for('precificacao.aplicar', id=p.id) }}" class="inline"
+          onsubmit="return confirm('{{ ('Atualizar ' ~ p.produto.nome ~ ' no catálogo com custo ' ~ (p.custo_total|moeda) ~ ' e preço ' ~ (p.preco|moeda) ~ '?') if p.produto else 'Criar ' ~ p.nome ~ ' no catálogo?' }}')">
+      {{ csrf_campo() }}
+      <button class="botao">{{ 'Usar este preço no catálogo' if p.produto else 'Criar a peça no catálogo' }}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="acoes-form">
+  <form method="post" action="{{ url_for('precificacao.duplicar', id=p.id) }}" class="inline">
+    {{ csrf_campo() }}<button class="botao secundario">Duplicar (para uma peça parecida)</button>
+  </form>
+  {{ m.excluir(url_for('precificacao.excluir', id=p.id), 'Excluir a precificação de ' ~ p.nome ~ '?') }}
+</div>
+{% endblock %}

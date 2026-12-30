@@ -1,12 +1,12 @@
 from decimal import Decimal
 
 from ..extensions import db
-from .base import TimestampMixin
+from .base import AtelieMixin, TimestampMixin
 
 ATMOSFERAS = ["Oxidação", "Redução", "Neutra"]
 
 
-class Esmalte(TimestampMixin, db.Model):
+class Esmalte(AtelieMixin, TimestampMixin, db.Model):
     """Receita de esmalte com seus ingredientes em percentual."""
 
     __tablename__ = "esmaltes"
@@ -35,7 +35,7 @@ class Esmalte(TimestampMixin, db.Model):
         return f"<Esmalte {self.nome}>"
 
 
-class EsmalteIngrediente(db.Model):
+class EsmalteIngrediente(AtelieMixin, db.Model):
     __tablename__ = "esmalte_ingredientes"
 
     id = db.Column(db.Integer, primary_key=True)

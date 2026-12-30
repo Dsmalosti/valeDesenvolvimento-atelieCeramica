@@ -2,7 +2,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
 from ..models import Cliente, QueimaTerceiro
-from ..utils import checkbox, texto
+from ..utils import checkbox, com_proximo_passo, texto
 
 bp = Blueprint("clientes", __name__, url_prefix="/clientes")
 
@@ -40,7 +40,8 @@ def novo():
             _preencher(cliente, request.form)
             db.session.add(cliente)
             db.session.commit()
-            flash("Cliente cadastrado.", "sucesso")
+            flash(com_proximo_passo("Cliente cadastrado.", "Fazer um orçamento para ele",
+                                    url_for("orcamentos.novo", cliente_id=cliente.id)), "sucesso")
             return redirect(url_for("clientes.listar"))
         except ValueError as e:
             flash(str(e), "erro")

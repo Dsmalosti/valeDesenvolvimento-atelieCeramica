@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from ..extensions import db
-from .base import TimestampMixin
+from .base import AtelieMixin, TimestampMixin
 
 CATEGORIAS_DESPESA = [
     "Material",
@@ -19,7 +19,7 @@ CATEGORIAS_DESPESA = [
 ]
 
 
-class Despesa(TimestampMixin, db.Model):
+class Despesa(AtelieMixin, TimestampMixin, db.Model):
     """Conta do ateliê. Sem data de pagamento = conta a pagar."""
 
     __tablename__ = "despesas"

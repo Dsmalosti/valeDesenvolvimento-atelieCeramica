@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block titulo %}{{ fornecedor.nome }}{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <h1>{{ fornecedor.nome }}</h1>
+  <div class="acoes">
+    {% if current_user.is_admin %}<a href="{{ url_for('despesas.nova', fornecedor=fornecedor.nome) }}" class="botao">+ Nova compra</a>{% endif %}
+    <a href="{{ url_for('fornecedores.editar', id=fornecedor.id) }}" class="botao secundario">Editar</a>
+    <a href="{{ url_for('fornecedores.listar') }}" class="botao secundario">Voltar</a>
+  </div>
+</header>
+
+<div class="grade-2">
+  <div class="cartao">
+    <h2>Dados</h2>
+    <dl class="dados">
+      <dt>Categoria</dt><dd>{{ fornecedor.categoria or '-' }}</dd>
+      <dt>Contato</dt><dd>{{ fornecedor.contato or '-' }}</dd>
+      <dt>Telefone</dt><dd>{{ fornecedor.telefone or '-' }}</dd>
+      <dt>E-mail</dt><dd>{% if fornecedor.email %}<a href="mailto:{{ fornecedor.email }}">{{ fornecedor.email }}</a>{% else %}-{% endif %}</dd>
+      <dt>CNPJ / CPF</dt><dd>{{ fornecedor.documento or '-' }}</dd>
+      <dt>Site / Instagram</dt><dd>{{ fornecedor.site or '-' }}</dd>
+      <dt>Prazo de entrega</dt><dd>{{ fornecedor.prazo_entrega or '-' }}</dd>
+      <dt>Endereço</dt><dd>{{ fornecedor.endereco or '-' }}</dd>
+      <dt>Observações</dt><dd>{{ fornecedor.observacoes or '-' }}</dd>
+      <dt>Status</dt><dd>{{ m.status(fornecedor.ativo) }}</dd>
+    </dl>
+  </div>
+  <div class="cartao">
+    <h2>Materiais deste fornecedor</h2>
+    {% if materiais %}
+    <table>
+      <thead><tr><th>Material</th><th class="num">Custo</th><th class="num">Em estoque</th></tr></thead>
+      <tbody>
+      {% for mat in materiais %}
+        <tr>
+          <td><a href="{{ url_for('estoque.editar', id=mat.id) }}">{{ mat.nome }}</a>{% if mat.abaixo_do_minimo %} <span class="etiqueta amarela">repor</span>{% endif %}</td>
+          <td class="num">{{ mat.custo_unitario|moeda }}/{{ mat.unidade }}</td>
+          <td class="num">{{ mat.quantidade|numero(3) }} {{ mat.unidade }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="vazio">Nenhum material com este fornecedor. No cadastro do material, escolha o fornecedor no campo "Fornecedor".</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if current_user.is_admin %}
+<div class="cartao">
+  <h2>Compras · total {{ total|moeda }}</h2>
+  {% if compras %}
+  <table>
+    <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th class="num">Valor</th><th>Situação</th></tr></thead>
+    <tbody>
+    {% for d in compras %}
+      <tr>
+        <td>{{ d.vencimento|data_br }}</td>
+        <td>{{ d.descricao }}{% if d.material %} <small style="color:var(--suave)">· {{ d.quantidade|numero(3) }} {{ d.material.unidade }} de {{ d.material.nome }}</small>{% endif %}</td>
+        <td>{{ d.categoria }}</td>
+        <td class="num">{{ d.valor|moeda }}</td>
+        <td><span class="etiqueta {{ 'verde' if d.paga else ('vermelha' if d.atrasada else 'amarela') }}">{{ d.status }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="vazio">Nenhuma compra registrada com este fornecedor. As compras são lançadas em Despesas (botão "Nova compra").</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

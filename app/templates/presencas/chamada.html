@@ -21,17 +21,17 @@
   <input type="hidden" name="data" value="{{ dia.isoformat() }}">
   <input type="hidden" name="turma" value="{{ turma }}">
   <div class="tabela">
-  <table>
+  <table class="chamada">
     <thead><tr>
       <th style="width:60px"><input type="checkbox" id="marcar-todos" title="Marcar todos"></th>
       <th>Aluno</th><th>Turma</th><th>Professor</th><th class="num">Aulas no mês</th>
     </tr></thead>
     <tbody>
     {% for a in alunos %}
-      <tr>
+      <tr class="{{ 'presente-linha' if a.id in presentes }}">
         <td><input type="checkbox" name="presente" value="{{ a.id }}" class="presente" {% if a.id in presentes %}checked{% endif %}></td>
         <td><a href="{{ url_for('alunos.ficha', id=a.id) }}">{{ a.nome }}</a></td>
-        <td>{{ a.turma or '-' }}</td>
+        <td data-prof="{{ a.professor.nome if a.professor else 'sem professor' }}">{{ a.turma or '-' }}</td>
         <td>{{ a.professor.nome if a.professor else '-' }}</td>
         <td class="num">{{ no_mes.get(a.id, 0) }}</td>
       </tr>
@@ -55,9 +55,15 @@
   const caixas = document.querySelectorAll('.presente');
   const contar = () => document.getElementById('contador') &&
     (document.getElementById('contador').textContent = [...caixas].filter(c => c.checked).length);
-  caixas.forEach(c => c.addEventListener('change', contar));
+  caixas.forEach(c => c.addEventListener('change', () => { c.closest('tr').classList.toggle('presente-linha', c.checked); contar(); }));
+  // tocar em qualquer parte da linha (ou do cartão, no celular) marca/desmarca a presença
+  document.querySelectorAll('table.chamada tbody tr').forEach(tr => tr.addEventListener('click', e => {
+    if (e.target.closest('a, input, button, label')) return;
+    const c = tr.querySelector('.presente'); if (!c) return;
+    c.checked = !c.checked; c.dispatchEvent(new Event('change'));
+  }));
   document.getElementById('marcar-todos').addEventListener('change', e => {
-    caixas.forEach(c => c.checked = e.target.checked);
+    caixas.forEach(c => { c.checked = e.target.checked; c.closest('tr').classList.toggle('presente-linha', c.checked); });
     contar();
   });
 </script>

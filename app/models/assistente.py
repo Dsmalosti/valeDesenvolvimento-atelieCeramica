@@ -3,12 +3,13 @@ import json
 from datetime import datetime, timedelta
 
 from ..extensions import db
+from .base import AtelieMixin
 
 CANAIS = ["site", "whatsapp"]
 VALIDADE_PENDENCIA = timedelta(minutes=15)
 
 
-class MensagemAssistente(db.Model):
+class MensagemAssistente(AtelieMixin, db.Model):
     """Histórico da conversa: uma linha por mensagem (do usuário ou do assistente)."""
 
     __tablename__ = "assistente_mensagens"
@@ -25,7 +26,7 @@ class MensagemAssistente(db.Model):
     usuario = db.relationship("Usuario")
 
 
-class PendenciaAssistente(db.Model):
+class PendenciaAssistente(AtelieMixin, db.Model):
     """Ação que espera o "SIM" do usuário (ou a escolha de uma opção). Uma por usuário."""
 
     __tablename__ = "assistente_pendencias"
